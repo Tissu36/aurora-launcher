@@ -3,7 +3,7 @@ name: Build Just Aurora for Windows
 on:
   workflow_dispatch:
   push:
-    branches: ["feature/just-aurora-season-library"]
+    branches: ["feature/just-aurora-season-library", "feature/launcher-download-install"]
     tags: ["v*"]
 
 permissions:
