@@ -23,3 +23,12 @@
 .season-card-copy em{display:block;margin-top:5px;color:var(--ice);font:11px "Inconsolata",monospace;letter-spacing:.12em;font-style:normal}
 .season-card.selected .season-card-copy em{color:var(--fg)}
 @media(prefers-reduced-motion:reduce){.play{transition:none}}
+
+
+/* Original local season artwork for the five launcher season cards. */
+.season-art { background-size:cover;background-position:center;background-repeat:no-repeat; }
+.art-c5s1 { background-image:linear-gradient(180deg,transparent 5%,#07101bd9 100%),url("./assets/season-c5s1.svg"); }
+.art-c2s2 { background-image:linear-gradient(180deg,transparent 5%,#10100bd9 100%),url("./assets/season-c2s2.svg"); }
+.art-c1s4 { background-image:linear-gradient(180deg,transparent 5%,#160b20d9 100%),url("./assets/season-c1s4.svg"); }
+.art-c2s1 { background-image:linear-gradient(180deg,transparent 5%,#071719d9 100%),url("./assets/season-c2s1.svg"); }
+.art-c3s1 { background-image:linear-gradient(180deg,transparent 5%,#0b1022d9 100%),url("./assets/season-c3s1.svg"); }
