@@ -48,7 +48,6 @@ function registerDownloadHandlers({ ipcMain, net, app, BrowserWindow }) {
       if (!filename) {
         try { filename = path.basename(new URL(response.url || rawUrl).pathname); } catch {}
       }
-      const ext = path.extname(filename || "");
       filename = safeName(path.basename(filename || ("Aurora-" + version + ".download")));
       if (!path.extname(filename)) filename += ".download";
       const folder = path.join(app.getPath("downloads"), "Aurora Builds");
@@ -66,7 +65,13 @@ function registerDownloadHandlers({ ipcMain, net, app, BrowserWindow }) {
           if (controller.signal.aborted) throw new Error("Download cancelled.");
           received += value.byteLength;
           if (received > MAX_BYTES) throw new Error("Download exceeded the 100 GB safety limit.");
-          await file.write(Buffer.from(value));
+          const chunk = Buffer.from(value);
+          let offset = 0;
+          while (offset < chunk.length) {
+            const result = await file.write(chunk, offset, chunk.length - offset, null);
+            if (!result.bytesWritten) throw new Error("The downloaded file could not be written to disk.");
+            offset += result.bytesWritten;
+          }
           send({ state: "downloading", received, total, percent: total ? Math.min(100, Math.round(received / total * 100)) : null });
         }
       } finally {
