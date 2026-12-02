@@ -17,7 +17,9 @@
     "productName": "Just Aurora",
     "asar": true,
     "compression": "maximum",
-    "electronLanguages": ["en-US"],
+    "electronLanguages": [
+      "en-US"
+    ],
     "files": [
       "main.js",
       "preload.js",
@@ -31,6 +33,7 @@
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "shortcutName": "Just Aurora"
-    }
+    },
+    "artifactName": "Just-Aurora-Setup-${version}.${ext}"
   }
 }
