@@ -1,6 +1,6 @@
 {
   "name": "just-aurora",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Just Aurora - independent community launcher for season build management.",
   "author": "Aurora Project",
   "main": "main.js",
@@ -15,6 +15,9 @@
   "build": {
     "appId": "community.justaurora.launcher",
     "productName": "Just Aurora",
+    "asar": true,
+    "compression": "maximum",
+    "electronLanguages": ["en-US"],
     "files": [
       "main.js",
       "preload.js",
