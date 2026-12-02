@@ -13,6 +13,7 @@ let seasons = [], settings = {}, selected = "c5s1", build = { ok: false }, gameS
 const seasonArtwork = {};
 let toastTimer;
 let seasonRequest = 0;
+let downloadBusy = false;
 function toast(message, error = false) {
   const el = $("#toast"); el.textContent = message; el.classList.toggle("err", error); el.classList.add("show");
   clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), 3300);
@@ -79,10 +80,72 @@ function renderFortForge() {
   if (!builds.length) { root.innerHTML = '<p class="muted">No PC builds returned for this season. Open FortForge to check the archive.</p>'; return; }
   root.innerHTML = builds.map(item => {
     const size = item.size ? (item.size / 1024 / 1024 / 1024).toFixed(1) + " GB" : "Size unknown";
-    return '<div class="build-row"><div><b class="mono">' + escapeHtml(item.version) + '</b><small>' + size + (item.available ? " · listed" : " · link may be offline") + '</small></div><button class="btn btn-ghost" data-download="' + escapeHtml(item.downloadUrl) + '">Open download ↗</button></div>';
+    return '<div class="build-row"><div><b class="mono">' + escapeHtml(item.version) + '</b><small>' + size + (item.available ? " · listed" : " · link may be offline") + '</small></div><button class="btn btn-ghost" data-download="' + escapeHtml(item.downloadUrl) + '" data-version="' + escapeHtml(item.version) + '" ' + (item.available && item.downloadUrl ? "" : "disabled") + '>Download build ↓</button></div>';
   }).join("");
 }
 function escapeHtml(value) { return String(value ?? "").replace(/[&<>"']/g, ch => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[ch])); }
+async function downloadBuild(url, version) {
+  if (downloadBusy) return;
+  downloadBusy = true;
+  const panel = $("#download-panel");
+  panel.hidden = false;
+  $("#download-title").textContent = "Starting " + version + "…";
+  $("#download-percent").textContent = "0%";
+  $("#download-progress").style.width = "0%";
+  $("#download-detail").textContent = "Saving to Downloads / Aurora Builds.";
+  document.querySelectorAll("[data-download]").forEach(button => button.disabled = true);
+  try {
+    const result = await api.startDownload(url, version);
+    if (result.ok) {
+      $("#download-title").textContent = "Download complete";
+      $("#download-percent").textContent = "100%";
+      $("#download-progress").style.width = "100%";
+      $("#download-detail").textContent = "Saved: " + result.path + ". Extract the archive, then link the extracted game folder above.";
+      toast("Build downloaded. Extract it, then link its folder.");
+    } else {
+      $("#download-title").textContent = result.cancelled ? "Download cancelled" : "Download failed";
+      $("#download-detail").textContent = result.error || "The download could not be completed.";
+      toast(result.error || "Download failed.", true);
+    }
+  } catch (error) {
+    $("#download-title").textContent = "Download failed";
+    $("#download-detail").textContent = error.message || "The download could not be completed.";
+    toast(error.message || "Download failed.", true);
+  } finally {
+    downloadBusy = false;
+    document.querySelectorAll("[data-download]").forEach(button => button.disabled = false);
+  }
+}
+function updateDownloadProgress(data) {
+  if (!data) return;
+  if (data.state === "starting") $("#download-title").textContent = "Connecting to build host…";
+  if (data.state === "downloading") {
+    $("#download-title").textContent = "Downloading build…";
+    if (data.percent !== null && data.percent !== undefined) {
+      $("#download-percent").textContent = data.percent + "%";
+      $("#download-progress").style.width = data.percent + "%";
+    } else $("#download-percent").textContent = formatBytes(data.received) + " received";
+    $("#download-detail").textContent = formatBytes(data.received) + (data.total ? " of " + formatBytes(data.total) : "") + " · Downloads / Aurora Builds";
+  }
+  if (data.state === "complete") {
+    $("#download-title").textContent = "Download complete";
+    $("#download-percent").textContent = "100%";
+    $("#download-progress").style.width = "100%";
+    $("#download-detail").textContent = "Saved: " + data.path + ". Extract it, then link the extracted game folder.";
+  }
+  if (data.state === "cancelled" || data.state === "error") {
+    $("#download-title").textContent = data.state === "cancelled" ? "Download cancelled" : "Download failed";
+    $("#download-detail").textContent = data.error || "The download stopped.";
+  }
+}
+function formatBytes(bytes) {
+  if (!Number.isFinite(bytes) || bytes < 0) return "0 B";
+  const units = ["B", "KB", "MB", "GB", "TB"];
+  let value = bytes, unit = 0;
+  while (value >= 1024 && unit < units.length - 1) { value /= 1024; unit++; }
+  return value.toFixed(unit ? 1 : 0) + " " + units[unit];
+}
+
 async function loadFortForge(request = seasonRequest, seasonId = selected) {
   $("#fortforge-list").innerHTML = '<p class="muted">Checking FortForge for PC builds…</p>';
   const result = await api.listFortForgeBuilds(seasonId);
@@ -154,9 +217,11 @@ async function init() {
     const card = event.target.closest("[data-season]"); if (card) selectSeason(card.dataset.season);
   });
   $("#fortforge-list").addEventListener("click", event => {
-    const button = event.target.closest("[data-download]"); if (button) api.openFortForge(button.dataset.download);
+    const button = event.target.closest("[data-download]"); if (button && !button.disabled) downloadBuild(button.dataset.download, button.dataset.version || "build");
   });
   $("#save-settings").onclick = saveSettings;
+  $("#cancel-download").onclick = () => api.cancelDownload();
+  api.onDownloadProgress(updateDownloadProgress);
   $("#open-site")?.addEventListener("click", () => api.openExternal(settings.websiteUrl));
   api.onGameStatus(data => {
     if (data.state === "running") { gameState = "running"; toast("Game process started. Server compatibility is separate."); }
