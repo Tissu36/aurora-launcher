@@ -2,12 +2,12 @@
 const api = window.aurora;
 const $ = selector => document.querySelector(selector);
 const SEASON_ORDER = ["c5s1", "c2s2", "c1s4", "c2s1", "c3s1"];
-const SEASON_ART = {
-  c5s1: "https://cdn2.unrealengine.com/Fortnite%2Fpatch-notes%2Fv28-00%2F28BR_KeyArt-1920x1080-1920x1080-8f3d1a9d.jpg",
-  c2s2: "https://fortforge.co.uk/",
-  c1s4: "https://fortforge.co.uk/",
-  c2s1: "https://fortforge.co.uk/",
-  c3s1: "https://fortforge.co.uk/"
+const SEASON_META = {
+  c5s1: { subtitle: "THE BIG BANG IS OVER. WELCOME UNDERGROUND.", description: "Drop into the Underground: a new island, Society strongholds, medallions and a fresh Chapter 5 beginning.", tagline: "UNDERGROUND" },
+  c2s2: { subtitle: "THE AGENCY IS WATCHING.", description: "Go covert in the Top Secret era: secret agents, rival factions, high-security bases and The Agency at the centre of the island.", tagline: "TOP SECRET" },
+  c1s4: { subtitle: "WHEN WORLDS COLLIDE.", description: "The meteor era brings superheroes, a changing island and the arrival of the superhero showdown.", tagline: "SUPERHEROES" },
+  c2s1: { subtitle: "A NEW WORLD. A NEW CHAPTER.", description: "Explore the Chapter 2 island after the black hole: new waters, new landmarks and a fresh start.", tagline: "NEW WORLD" },
+  c3s1: { subtitle: "A NEW ISLAND. A FLIPPED WORLD.", description: "Discover the flipped island, snowy peaks and the first days of Chapter 3.", tagline: "FLIPPED" }
 };
 let seasons = [], settings = {}, selected = "c5s1", build = { ok: false }, gameState = "idle", builds = [];
 let toastTimer;
@@ -23,7 +23,11 @@ function currentSeason() { return seasons.find(item => item.id === selected) || 
 function renderHero() {
   const season = currentSeason(); if (!season) return;
   $("#hero-title").innerHTML = season.title.replace(" · ", "<br/><span class='ice'>") + "</span>";
-  $("#hero-season").textContent = season.version + " · " + season.short;
+  const meta = SEASON_META[season.id];
+  $("#hero-season").textContent = season.version + " · " + season.short + " · " + meta.tagline;
+  $("#season-kicker").textContent = meta.subtitle;
+  $("#season-description").textContent = meta.description;
+  $("#view-play").dataset.season = season.id;
   const name = String(settings.displayName || "").trim();
   $("#hello").textContent = name ? "Welcome back, " + name + "." : "Set your display name in Settings.";
   renderPlayButton();
