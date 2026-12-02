@@ -10,6 +10,7 @@ const SEASON_META = {
   c3s1: { subtitle: "A NEW ISLAND. A FLIPPED WORLD.", description: "Discover the flipped island, snowy peaks and the first days of Chapter 3.", tagline: "FLIPPED" }
 };
 let seasons = [], settings = {}, selected = "c5s1", build = { ok: false }, gameState = "idle", builds = [];
+const seasonArtwork = {};
 let toastTimer;
 let seasonRequest = 0;
 function toast(message, error = false) {
@@ -69,7 +70,7 @@ function renderSeasonCards() {
   $("#season-grid").innerHTML = seasons.map(season => {
     const selectedClass = season.id === selected ? " selected" : "";
     return '<button class="season-card' + selectedClass + '" data-season="' + season.id + '">' +
-      '<span class="season-art art-' + season.id + '"></span><span class="season-card-copy"><small class="mono">' + season.short + ' · BUILD ' + season.version + '</small><b class="display">' + season.title + '</b><em>' + SEASON_META[season.id].tagline + '</em></span>' +
+      '<span class="season-art art-' + season.id + '"' + (seasonArtwork[season.id] ? ' style="background-image:linear-gradient(180deg,transparent,#07101bd9),url(&quot;' + escapeHtml(seasonArtwork[season.id]) + '&quot;)"' : '') + '></span><span class="season-card-copy"><small class="mono">' + season.short + ' · BUILD ' + season.version + '</small><b class="display">' + season.title + '</b><em>' + SEASON_META[season.id].tagline + '</em></span>' +
       '<span class="season-check">✓</span></button>';
   }).join("");
 }
@@ -88,6 +89,9 @@ async function loadFortForge(request = seasonRequest, seasonId = selected) {
   if (request !== seasonRequest || seasonId !== selected) return;
   if (!result.ok) { builds = []; $("#fortforge-list").innerHTML = '<p class="note bad">' + escapeHtml(result.error) + '</p>'; return; }
   builds = result.builds || [];
+  const image = builds.find(item => item.thumbnail && /^https:\/\//i.test(item.thumbnail));
+  if (image) seasonArtwork[seasonId] = image.thumbnail;
+  renderSeasonCards();
   renderFortForge();
 }
 async function selectSeason(id) {
