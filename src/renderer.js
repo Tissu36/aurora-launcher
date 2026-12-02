@@ -25,6 +25,8 @@ function setChip(id, ok, value) {
 function currentSeason() { return seasons.find(item => item.id === selected) || seasons[0]; }
 function renderHero() {
   const season = currentSeason(); if (!season) return;
+  $("#view-play").dataset.season = season.id;
+  $("#selected-title").textContent = season.title;
   $("#hero-title").innerHTML = season.title.replace(" · ", "<br/><span class='ice'>") + "</span>";
   const meta = SEASON_META[season.id];
   $("#hero-season").textContent = season.version + " · " + season.short + " · " + meta.tagline;
@@ -80,7 +82,7 @@ function renderFortForge() {
   if (!builds.length) { root.innerHTML = '<p class="muted">No PC builds returned for this season. Open FortForge to check the archive.</p>'; return; }
   root.innerHTML = builds.map(item => {
     const size = item.size ? (item.size / 1024 / 1024 / 1024).toFixed(1) + " GB" : "Size unknown";
-    return '<div class="build-row"><div><b class="mono">' + escapeHtml(item.version) + '</b><small>' + size + (item.available ? " · listed" : " · link may be offline") + '</small></div><button class="btn btn-ghost" data-download="' + escapeHtml(item.downloadUrl) + '" data-version="' + escapeHtml(item.version) + '" ' + (item.available && item.downloadUrl ? "" : "disabled") + '>Download build ↓</button></div>';
+    return '<div class="build-row"><div><b class="mono">' + escapeHtml(item.version) + '</b><small>' + size + (item.available ? " · listed" : " · link may be offline") + '</small></div><button class="btn btn-ghost" data-download="' + escapeHtml(item.downloadUrl) + '" data-version="' + escapeHtml(item.version) + '" data-available="' + (item.available && item.downloadUrl ? "true" : "false") + '" ' + (item.available && item.downloadUrl ? "" : "disabled") + '>Download build ↓</button></div>';
   }).join("");
 }
 function escapeHtml(value) { return String(value ?? "").replace(/[&<>"']/g, ch => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[ch])); }
@@ -113,7 +115,7 @@ async function downloadBuild(url, version) {
     toast(error.message || "Download failed.", true);
   } finally {
     downloadBusy = false;
-    document.querySelectorAll("[data-download]").forEach(button => button.disabled = false);
+    document.querySelectorAll("[data-download]").forEach(button => { button.disabled = button.dataset.available !== "true"; });
   }
 }
 function updateDownloadProgress(data) {
