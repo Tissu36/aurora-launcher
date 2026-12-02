@@ -42,3 +42,28 @@
 .progress-track span{display:block;width:0;height:100%;border-radius:20px;background:var(--ice);transition:width .2s}
 .download-panel p{font-size:12px;overflow-wrap:anywhere}
 .download-panel button:disabled,.build-row button:disabled{opacity:.45;cursor:not-allowed}
+
+
+/* Authentic season key art and cinematic home screen */
+.play::before{content:"";position:absolute;inset:0;z-index:0;background-position:center;background-size:cover;background-repeat:no-repeat;opacity:.72;transform:scale(1.015);transition:background-image .35s ease,opacity .35s ease}
+.play::after{content:"";position:absolute;inset:0;z-index:0;background:linear-gradient(90deg,rgba(5,12,23,.96) 0%,rgba(5,12,23,.72) 38%,rgba(5,12,23,.12) 100%),linear-gradient(0deg,rgba(5,12,23,.94) 0%,transparent 44%,rgba(5,12,23,.24) 100%);pointer-events:none}
+.play .glow{z-index:1;mix-blend-mode:screen;opacity:.34}
+.play .snow{z-index:2}
+.play-hero,.dock{z-index:3}
+.play-hero{padding:clamp(42px,7vh,78px) clamp(32px,5vw,76px) 0;max-width:920px}
+.play .title{font-size:clamp(72px,9.4vw,132px);text-shadow:0 8px 35px #0008}
+.play .hello{color:#e3edf8}
+.play .season-description{color:#d5e2ef;text-shadow:0 2px 12px #0009;max-width:570px}
+.play .hero-season{display:inline-flex;padding:8px 12px;border:1px solid #ffffff35;border-radius:6px;background:#08132288;backdrop-filter:blur(8px)}
+.play[data-season="c5s1"]::before{background-image:url("https://fortnite.gg/img/assets/cats/bg/Ch5-S1-underground.jpg?1779056810=")}
+.play[data-season="c2s2"]::before{background-image:url("https://fortnite.gg/img/assets/cats/bg/Ch2-S2.jpg?1779057274=")}
+.play[data-season="c1s4"]::before{background-image:url("https://fortnite.gg/img/assets/cats/bg/Ch1-S4.jpg?1779059331=")}
+.play[data-season="c2s1"]::before{background-image:url("https://fortnite.gg/img/assets/cats/bg/Ch2-S1.jpg?1742973208=")}
+.play[data-season="c3s1"]::before{background-image:url("https://fortnite.gg/img/assets/cats/bg/Ch3-S1.jpg?1740645300=")}
+.season-card{min-height:205px}
+.art-c5s1{background-image:linear-gradient(180deg,transparent 5%,#07101bd9 100%),url("https://fortnite.gg/img/assets/cats/bg/Ch5-S1-underground.jpg?1779056810=")}
+.art-c2s2{background-image:linear-gradient(180deg,transparent 5%,#10100bd9 100%),url("https://fortnite.gg/img/assets/cats/bg/Ch2-S2.jpg?1779057274=")}
+.art-c1s4{background-image:linear-gradient(180deg,transparent 5%,#160b20d9 100%),url("https://fortnite.gg/img/assets/cats/bg/Ch1-S4.jpg?1779059331=")}
+.art-c2s1{background-image:linear-gradient(180deg,transparent 5%,#071719d9 100%),url("https://fortnite.gg/img/assets/cats/bg/Ch2-S1.jpg?1742973208=")}
+.art-c3s1{background-image:linear-gradient(180deg,transparent 5%,#0b1022d9 100%),url("https://fortnite.gg/img/assets/cats/bg/Ch3-S1.jpg?1740645300=")}
+@media(max-width:900px){.play-hero{padding:36px 28px 0}.play .title{font-size:clamp(64px,9vw,100px)}.season-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
