@@ -1,0 +1,92 @@
+const fs = require("fs");
+const path = require("path");
+const { pipeline } = require("stream/promises");
+
+const active = new Map();
+const MAX_BYTES = 100 * 1024 * 1024 * 1024;
+
+function safeName(value) {
+  return String(value || "aurora-build")
+    .replace(/[\\/:*?"<>|\x00-\x1f]/g, "_")
+    .replace(/[. ]+$/g, "")
+    .slice(0, 100) || "aurora-build";
+}
+function isPublicHttps(value) {
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:") return false;
+    const host = url.hostname.toLowerCase();
+    if (host === "localhost" || host.endsWith(".localhost") || host === "127.0.0.1" || host === "::1") return false;
+    if (/^(10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host)) return false;
+    return true;
+  } catch { return false; }
+}
+function registerDownloadHandlers({ ipcMain, net, app, BrowserWindow }) {
+  ipcMain.handle("download:start", async (event, payload = {}) => {
+    const rawUrl = String(payload.url || "");
+    const version = safeName(payload.version || "build");
+    if (!/^https:\/\/fortforge\.co\.uk\//i.test(rawUrl)) return { ok: false, error: "Only FortForge build links are accepted." };
+    if (active.size) return { ok: false, error: "A build download is already running." };
+
+    const id = String(Date.now()) + "-" + Math.random().toString(36).slice(2, 8);
+    const controller = new AbortController();
+    active.set(id, controller);
+    const send = data => { if (!event.sender.isDestroyed()) event.sender.send("download:progress", { id, ...data }); };
+    let outputPath = "";
+    try {
+      send({ state: "starting", received: 0, total: 0, percent: 0 });
+      const response = await net.fetch(rawUrl, { signal: controller.signal, headers: { Accept: "application/octet-stream,*/*" } });
+      if (!response.ok) throw new Error("Download server returned HTTP " + response.status + ".");
+      if (!isPublicHttps(response.url || rawUrl)) throw new Error("The download redirected to an unsupported or insecure address.");
+      const total = Number(response.headers.get("content-length") || 0);
+      if (total > MAX_BYTES) throw new Error("The advertised file is larger than the 100 GB safety limit.");
+      if (!response.body) throw new Error("The server did not provide a downloadable file.");
+
+      const disposition = response.headers.get("content-disposition") || "";
+      const match = disposition.match(/filename\*?=(?:UTF-8''|")?([^";]+)/i);
+      let filename = match ? decodeURIComponent(match[1].replace(/^"|"$/g, "")) : "";
+      if (!filename) {
+        try { filename = path.basename(new URL(response.url || rawUrl).pathname); } catch {}
+      }
+      const ext = path.extname(filename || "");
+      filename = safeName(path.basename(filename || ("Aurora-" + version + ".download")));
+      if (!path.extname(filename)) filename += ".download";
+      const folder = path.join(app.getPath("downloads"), "Aurora Builds");
+      await fs.promises.mkdir(folder, { recursive: true });
+      outputPath = path.join(folder, filename);
+      if (fs.existsSync(outputPath)) outputPath = path.join(folder, path.basename(filename, path.extname(filename)) + "-" + Date.now() + path.extname(filename));
+
+      const file = await fs.promises.open(outputPath, "wx");
+      const reader = response.body.getReader();
+      let received = 0;
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          if (controller.signal.aborted) throw new Error("Download cancelled.");
+          received += value.byteLength;
+          if (received > MAX_BYTES) throw new Error("Download exceeded the 100 GB safety limit.");
+          await file.write(Buffer.from(value));
+          send({ state: "downloading", received, total, percent: total ? Math.min(100, Math.round(received / total * 100)) : null });
+        }
+      } finally {
+        await file.close();
+        reader.releaseLock();
+      }
+      send({ state: "complete", received, total, percent: 100, path: outputPath });
+      return { ok: true, path: outputPath, bytes: received };
+    } catch (error) {
+      if (outputPath) await fs.promises.rm(outputPath, { force: true }).catch(() => {});
+      const cancelled = controller.signal.aborted;
+      send({ state: cancelled ? "cancelled" : "error", error: cancelled ? "Download cancelled." : (error.message || "Download failed.") });
+      return { ok: false, cancelled, error: cancelled ? "Download cancelled." : (error.message || "Download failed.") };
+    } finally {
+      active.delete(id);
+    }
+  });
+  ipcMain.handle("download:cancel", () => {
+    for (const controller of active.values()) controller.abort();
+    return active.size > 0;
+  });
+}
+module.exports = { registerDownloadHandlers };
