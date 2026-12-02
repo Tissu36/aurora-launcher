@@ -1,26 +1,50 @@
-# Aurora Launcher · Chapter 5 Season 1 (28.00)
-Made by Whykrushy · Aur Krushy
+# Just Aurora
 
-## Code + test on Chromebook (Linux)
-1. Settings → Advanced → Developers → Linux development environment → Turn on.
-2. Open the Terminal app and run:
-   sudo apt update && sudo apt install -y unzip libnss3 libatk-bridge2.0-0 libgtk-3-0 libgbm1 libasound2
-   curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.1/install.sh | bash
-   (close + reopen Terminal)
-   nvm install 20
-3. Drag aurora-launcher.zip from Files into "Linux files", then:
-   unzip aurora-launcher.zip -d aurora-launcher && cd aurora-launcher
-   npm install
-   npm start
-The launcher opens. Play can't start Fortnite on a Chromebook; that part runs on Windows.
+An independent community launcher for organising local Fortnite PC builds and selecting a season.
 
-## Build the Windows .exe (no Windows needed)
-1. Push this folder to a GitHub repo.
-2. Repo → Actions → "Build Windows launcher" → Run workflow.
-3. When it's green, open the run → Artifacts → Aurora-Launcher-Windows → that's the installer.
-Tip: push a tag like v1.0.0 and it also drops the .exe into Releases automatically.
+## Included seasons
 
-## First launch on Windows
-- Library → Choose build folder → the 28.00 folder (has FortniteGame + Engine inside).
-- Settings → Display name, Backend URL (default http://127.0.0.1:3551).
-- Play.
+- Chapter 5 · Season 1 — build 28.00
+- Chapter 2 · Season 2 — build 12.00
+- Chapter 1 · Season 4 — build 4.00
+- Chapter 2 · Season 1 — build 11.00
+- Chapter 3 · Season 1 — build 19.00
+
+## Features
+
+- Separate local build-folder setting for every season.
+- Local executable validation before attempting to launch.
+- FortForge's public PC build catalogue for the selected chapter and season.
+- FortForge download pages open in the user's browser; this launcher does not host or bundle game files.
+- Windows installer built with Electron Builder.
+
+## Development
+
+Requires Node.js 20 or newer.
+
+```bash
+npm install
+npm start
+```
+
+Build the Windows installer:
+
+```bash
+npm run dist
+```
+
+Or use GitHub Actions → **Build Windows launcher** → **Run workflow**. The workflow uploads the Windows installer as a build artifact. Push a `v*` tag to also publish it as a GitHub Release.
+
+## First launch
+
+1. Open **Seasons** and choose the season you want.
+2. Use **Open download** to visit the matching build entry on FortForge.
+3. After downloading and extracting the build yourself, use **Link local folder** and select the folder containing `FortniteGame` and `Engine`.
+4. Set a display name in Settings.
+5. Select Play.
+
+A local build being detected does not guarantee that it can connect to a compatible community backend. Backend compatibility, accounts and matchmaking are separate services.
+
+## Fan-project notice
+
+Just Aurora is an independent fan project. It is not affiliated with, endorsed by, sponsored by, or approved by Epic Games. Fortnite and related marks belong to Epic Games, Inc. Game files are not included.

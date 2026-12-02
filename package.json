@@ -1,8 +1,8 @@
 {
-  "name": "aurora-launcher",
-  "version": "1.0.0",
-  "description": "Aurora · Chapter 5 Season 1 launcher. Made by Whykrushy · Aur Krushy",
-  "author": "Whykrushy (Aur Krushy)",
+  "name": "just-aurora",
+  "version": "1.1.0",
+  "description": "Just Aurora - independent community launcher for season build management.",
+  "author": "Aurora Project",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
@@ -13,10 +13,10 @@
     "electron-builder": "^25.1.8"
   },
   "build": {
-    "appId": "com.whykrushy.aurora",
-    "productName": "Aurora Launcher",
+    "appId": "community.justaurora.launcher",
+    "productName": "Just Aurora",
     "files": ["main.js", "preload.js", "src/**/*"],
     "win": { "target": "nsis" },
-    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "shortcutName": "Aurora" }
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "shortcutName": "Just Aurora" }
   }
 }
