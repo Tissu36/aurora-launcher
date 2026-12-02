@@ -3,6 +3,7 @@ const { app, BrowserWindow, ipcMain, dialog, shell, net } = require("electron");
 const path = require("path");
 const fs = require("fs");
 const { spawn } = require("child_process");
+const { registerDownloadHandlers } = require("./download-manager");
 
 const SEASONS = {
   c5s1: { title: "Chapter 5 · Season 1", short: "C5S1", version: "28.00", chapter: "Chapter 5", season: "Season 1" },
@@ -42,6 +43,7 @@ function checkBuild(buildPath, seasonId) {
 }
 let win;
 let game = null;
+registerDownloadHandlers({ ipcMain, net, app, BrowserWindow });
 function send(channel, data) { if (win && !win.isDestroyed()) win.webContents.send(channel, data); }
 function createWindow() {
   win = new BrowserWindow({
