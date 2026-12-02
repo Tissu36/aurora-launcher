@@ -64,7 +64,7 @@ function renderSeasonCards() {
   $("#season-grid").innerHTML = seasons.map(season => {
     const selectedClass = season.id === selected ? " selected" : "";
     return '<button class="season-card' + selectedClass + '" data-season="' + season.id + '">' +
-      '<span class="season-art art-' + season.id + '"></span><span class="season-card-copy"><small class="mono">' + season.short + ' · BUILD ' + season.version + '</small><b class="display">' + season.title + '</b></span>' +
+      '<span class="season-art art-' + season.id + '"></span><span class="season-card-copy"><small class="mono">' + season.short + ' · BUILD ' + season.version + '</small><b class="display">' + season.title + '</b><em>' + SEASON_META[season.id].tagline + '</em></span>' +
       '<span class="season-check">✓</span></button>';
   }).join("");
 }
