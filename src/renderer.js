@@ -11,6 +11,7 @@ const SEASON_META = {
 };
 let seasons = [], settings = {}, selected = "c5s1", build = { ok: false }, gameState = "idle", builds = [];
 let toastTimer;
+let seasonRequest = 0;
 function toast(message, error = false) {
   const el = $("#toast"); el.textContent = message; el.classList.toggle("err", error); el.classList.add("show");
   clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), 3300);
@@ -49,8 +50,12 @@ function renderBuild() {
   setChip("#chip-build", build.ok, build.ok ? currentSeason().version + " linked" : build.buildPath ? "Folder invalid" : "Not linked");
   renderPlayButton();
 }
-async function refreshBuild() {
-  build = await api.checkBuild(selected); renderBuild(); renderHero();
+async function refreshBuild(request = seasonRequest, seasonId = selected) {
+  const nextBuild = await api.checkBuild(seasonId);
+  if (request !== seasonRequest || seasonId !== selected) return;
+  build = nextBuild;
+  renderBuild();
+  renderHero();
 }
 async function pingBackend() {
   const result = await api.pingBackend();
@@ -77,21 +82,35 @@ function renderFortForge() {
   }).join("");
 }
 function escapeHtml(value) { return String(value ?? "").replace(/[&<>"']/g, ch => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[ch])); }
-async function loadFortForge() {
+async function loadFortForge(request = seasonRequest, seasonId = selected) {
   $("#fortforge-list").innerHTML = '<p class="muted">Checking FortForge for PC builds…</p>';
-  const result = await api.listFortForgeBuilds(selected);
-  if (!result.ok) { $("#fortforge-list").innerHTML = '<p class="note bad">' + escapeHtml(result.error) + '</p>'; return; }
-  builds = result.builds || []; renderFortForge();
+  const result = await api.listFortForgeBuilds(seasonId);
+  if (request !== seasonRequest || seasonId !== selected) return;
+  if (!result.ok) { builds = []; $("#fortforge-list").innerHTML = '<p class="note bad">' + escapeHtml(result.error) + '</p>'; return; }
+  builds = result.builds || [];
+  renderFortForge();
 }
 async function selectSeason(id) {
-  if (!SEASON_ORDER.includes(id)) return;
+  if (!SEASON_ORDER.includes(id) || id === selected) return;
+  const request = ++seasonRequest;
   selected = id;
-  settings = await api.setSettings({ activeSeason: id });
-  renderSeasonCards(); renderHero();
-  await refreshBuild(); await loadFortForge();
+  build = { ok: false };
+  builds = [];
+  renderSeasonCards();
+  renderHero();
+  renderBuild();
+  $("#fortforge-list").innerHTML = '<p class="muted">Loading builds for ' + escapeHtml(id.toUpperCase()) + '…</p>';
+  try {
+    settings = await api.setSettings({ activeSeason: id });
+    if (request !== seasonRequest || selected !== id) return;
+    await Promise.all([refreshBuild(request, id), loadFortForge(request, id)]);
+  } catch (error) {
+    if (request === seasonRequest) toast(error.message || "Couldn't switch season.", true);
+  }
 }
 async function pickBuild() {
-  const result = await api.pickBuild(selected); if (!result) return;
+  const seasonId = selected;
+  const result = await api.pickBuild(seasonId); if (!result || seasonId !== selected) return;
   build = result; renderBuild();
   toast(result.ok ? "Local build linked to " + currentSeason().short : result.reason, !result.ok);
 }
