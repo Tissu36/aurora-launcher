@@ -32,3 +32,13 @@
 .art-c1s4 { background-image:linear-gradient(180deg,transparent 5%,#160b20d9 100%),url("./assets/season-c1s4.svg"); }
 .art-c2s1 { background-image:linear-gradient(180deg,transparent 5%,#071719d9 100%),url("./assets/season-c2s1.svg"); }
 .art-c3s1 { background-image:linear-gradient(180deg,transparent 5%,#0b1022d9 100%),url("./assets/season-c3s1.svg"); }
+
+/* Build download progress */
+.download-panel{margin-top:16px;padding:15px 17px;border:1px solid var(--rule);border-radius:11px;background:var(--bg2)}
+.download-panel[hidden]{display:none!important}
+.download-top{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.download-top span{font:13px "Inconsolata",monospace;color:var(--ice)}
+.progress-track{height:8px;margin-top:11px;overflow:hidden;border-radius:20px;background:var(--panel2)}
+.progress-track span{display:block;width:0;height:100%;border-radius:20px;background:var(--ice);transition:width .2s}
+.download-panel p{font-size:12px;overflow-wrap:anywhere}
+.download-panel button:disabled,.build-row button:disabled{opacity:.45;cursor:not-allowed}
