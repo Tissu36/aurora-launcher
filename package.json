@@ -15,8 +15,19 @@
   "build": {
     "appId": "community.justaurora.launcher",
     "productName": "Just Aurora",
-    "files": ["main.js", "preload.js", "src/**/*"],
-    "win": { "target": "nsis" },
-    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "shortcutName": "Just Aurora" }
+    "files": [
+      "main.js",
+      "preload.js",
+      "download-manager.js",
+      "src/**/*"
+    ],
+    "win": {
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "shortcutName": "Just Aurora"
+    }
   }
 }
