@@ -1,124 +1,153 @@
-// Aurora Launcher · main process. Made by Whykrushy · Aur Krushy
+// Just Aurora · Electron main process
 const { app, BrowserWindow, ipcMain, dialog, shell, net } = require("electron");
 const path = require("path");
 const fs = require("fs");
 const { spawn } = require("child_process");
 
+const SEASONS = {
+  c5s1: { title: "Chapter 5 · Season 1", short: "C5S1", version: "28.00", chapter: "Chapter 5", season: "Season 1" },
+  c2s2: { title: "Chapter 2 · Season 2", short: "C2S2", version: "12.00", chapter: "Chapter 2", season: "Season 2" },
+  c1s4: { title: "Chapter 1 · Season 4", short: "C1S4", version: "4.00", chapter: "Chapter 1", season: "Season 4" },
+  c2s1: { title: "Chapter 2 · Season 1", short: "C2S1", version: "11.00", chapter: "Chapter 2", season: "Season 1" },
+  c3s1: { title: "Chapter 3 · Season 1", short: "C3S1", version: "19.00", chapter: "Chapter 3", season: "Season 1" },
+};
 const EXE_REL = path.join("FortniteGame", "Binaries", "Win64", "FortniteClient-Win64-Shipping.exe");
 const SETTINGS_FILE = () => path.join(app.getPath("userData"), "settings.json");
-
-const DEFAULTS = {
-  buildPath: "",
-  displayName: "",
-  backendUrl: "http://127.0.0.1:3551",
-  websiteUrl: "",
-  closeOnLaunch: false,
-  extraArgs: "",
-};
+const DEFAULTS = { activeSeason: "c5s1", buildPaths: {}, displayName: "", backendUrl: "http://127.0.0.1:3551", websiteUrl: "https://aurora-c5s1.vercel.app/" , closeOnLaunch: false };
 
 function readSettings() {
-  try { return { ...DEFAULTS, ...JSON.parse(fs.readFileSync(SETTINGS_FILE(), "utf8")) }; }
-  catch { return { ...DEFAULTS }; }
+  try {
+    const saved = JSON.parse(fs.readFileSync(SETTINGS_FILE(), "utf8"));
+    const buildPaths = { ...(saved.buildPaths || {}) };
+    if (!buildPaths.c5s1 && saved.buildPath) buildPaths.c5s1 = saved.buildPath;
+    return { ...DEFAULTS, ...saved, buildPaths };
+  } catch { return { ...DEFAULTS, buildPaths: {} }; }
 }
-function writeSettings(next) {
-  const merged = { ...readSettings(), ...next };
+function writeSettings(patch) {
+  const merged = { ...readSettings(), ...patch };
   fs.mkdirSync(path.dirname(SETTINGS_FILE()), { recursive: true });
   fs.writeFileSync(SETTINGS_FILE(), JSON.stringify(merged, null, 2));
   return merged;
 }
-
-function checkBuild(buildPath) {
-  if (!buildPath) return { ok: false, reason: "No build folder picked yet." };
+function checkBuild(buildPath, seasonId) {
+  if (!buildPath) return { ok: false, reason: "No build folder linked for this season." };
   const exe = path.join(buildPath, EXE_REL);
-  if (!fs.existsSync(exe)) return { ok: false, reason: "Can't find FortniteClient-Win64-Shipping.exe in that folder. Pick the folder that has FortniteGame + Engine inside." };
-  const looks28 = /28[._-]?\d{0,2}/.test(path.basename(buildPath));
-  return { ok: true, exe, warning: looks28 ? "" : "Folder name doesn't say 28.xx. Make sure it's the Chapter 5 Season 1 build." };
+  if (!fs.existsSync(exe)) return { ok: false, reason: "The Fortnite shipping executable was not found. Select the extracted folder containing FortniteGame and Engine." };
+  const season = SEASONS[seasonId] || SEASONS.c5s1;
+  const folder = path.basename(buildPath);
+  const warning = folder && !folder.toLowerCase().includes(season.version.replace(".","")) && !folder.includes(season.version)
+    ? "Folder name doesn't confirm this version. Double-check that you linked the correct season build."
+    : "";
+  return { ok: true, exe, warning };
 }
-
 let win;
 let game = null;
-
+function send(channel, data) { if (win && !win.isDestroyed()) win.webContents.send(channel, data); }
 function createWindow() {
   win = new BrowserWindow({
-    width: 1120,
-    height: 700,
-    minWidth: 960,
-    minHeight: 600,
-    frame: false,
-    backgroundColor: "#0b1024",
-    title: "Aurora Launcher",
+    width: 1180, height: 760, minWidth: 980, minHeight: 640,
+    frame: false, backgroundColor: "#101b2c", title: "Just Aurora",
     webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, nodeIntegration: false, sandbox: true },
   });
   win.loadFile(path.join(__dirname, "src", "index.html"));
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: "deny" }; });
 }
-
 app.whenReady().then(createWindow);
 app.on("window-all-closed", () => app.quit());
 
-const send = (ch, data) => win && !win.isDestroyed() && win.webContents.send(ch, data);
-
-ipcMain.handle("win:minimize", () => win.minimize());
-ipcMain.handle("win:close", () => win.close());
-
+ipcMain.handle("win:minimize", () => win?.minimize());
+ipcMain.handle("win:close", () => win?.close());
 ipcMain.handle("settings:get", () => readSettings());
-ipcMain.handle("settings:set", (_e, patch) => writeSettings(patch));
-
-ipcMain.handle("build:pick", async () => {
-  const r = await dialog.showOpenDialog(win, { title: "Pick your 28.00 build folder", properties: ["openDirectory"] });
-  if (r.canceled || !r.filePaths[0]) return null;
-  const buildPath = r.filePaths[0];
-  writeSettings({ buildPath });
-  return { buildPath, ...checkBuild(buildPath) };
+ipcMain.handle("settings:set", (_e, patch) => {
+  const allowed = {};
+  if (typeof patch?.displayName === "string") allowed.displayName = patch.displayName.slice(0, 24);
+  if (typeof patch?.backendUrl === "string") allowed.backendUrl = patch.backendUrl.slice(0, 300);
+  if (typeof patch?.websiteUrl === "string") allowed.websiteUrl = patch.websiteUrl.slice(0, 300);
+  if (typeof patch?.activeSeason === "string" && SEASONS[patch.activeSeason]) allowed.activeSeason = patch.activeSeason;
+  if (typeof patch?.closeOnLaunch === "boolean") allowed.closeOnLaunch = patch.closeOnLaunch;
+  return writeSettings(allowed);
 });
-ipcMain.handle("build:check", () => { const s = readSettings(); return { buildPath: s.buildPath, ...checkBuild(s.buildPath) }; });
-ipcMain.handle("build:open", () => { const s = readSettings(); if (s.buildPath) shell.openPath(s.buildPath); });
-
+ipcMain.handle("seasons:list", () => Object.entries(SEASONS).map(([id, value]) => ({ id, ...value })));
+ipcMain.handle("build:pick", async (_e, seasonId) => {
+  if (!SEASONS[seasonId]) return null;
+  const r = await dialog.showOpenDialog(win, { title: "Select extracted " + SEASONS[seasonId].title + " folder", properties: ["openDirectory"] });
+  if (r.canceled || !r.filePaths[0]) return null;
+  const settings = readSettings();
+  const buildPaths = { ...settings.buildPaths, [seasonId]: r.filePaths[0] };
+  writeSettings({ buildPaths });
+  return { seasonId, buildPath: r.filePaths[0], ...checkBuild(r.filePaths[0], seasonId) };
+});
+ipcMain.handle("build:check", (_e, seasonId) => {
+  const settings = readSettings();
+  const buildPath = settings.buildPaths?.[seasonId] || "";
+  return { seasonId, buildPath, ...checkBuild(buildPath, seasonId) };
+});
+ipcMain.handle("build:open", (_e, seasonId) => {
+  const p = readSettings().buildPaths?.[seasonId];
+  if (p) shell.openPath(p);
+});
+ipcMain.handle("fortforge:list", async (_e, seasonId) => {
+  const season = SEASONS[seasonId];
+  if (!season) return { ok: false, builds: [], error: "Unknown season." };
+  const url = "https://fortforge.co.uk/api/v1/builds?" + new URLSearchParams({
+    chapter: season.chapter, season: season.season, platform: "pc", per_page: "50", sort: "oldest"
+  }).toString();
+  try {
+    const response = await net.fetch(url, { headers: { Accept: "application/json" } });
+    if (!response.ok) return { ok: false, builds: [], error: "FortForge returned HTTP " + response.status };
+    const json = await response.json();
+    const builds = (Array.isArray(json.data) ? json.data : []).map(b => ({
+      id: b.id, version: b.version || b.title, title: b.title || b.version,
+      size: Number(b.file_size_bytes || 0), thumbnail: b.thumbnail_url || "",
+      downloadUrl: b.download_url || ("https://fortforge.co.uk/api/v1/builds/" + encodeURIComponent(b.id) + "/download"),
+      available: !b.availability?.link_offline
+    }));
+    return { ok: true, builds };
+  } catch (error) {
+    return { ok: false, builds: [], error: error.message || "Couldn't reach FortForge." };
+  }
+});
+ipcMain.handle("fortforge:open", (_e, url) => {
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol === "https:" && parsed.hostname === "fortforge.co.uk") return shell.openExternal(parsed.href);
+  } catch {}
+  return false;
+});
 ipcMain.handle("backend:ping", async () => {
   const { backendUrl } = readSettings();
   if (!backendUrl) return { ok: false };
-  const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), 2500);
-  try { const res = await net.fetch(backendUrl, { signal: ctrl.signal }); return { ok: res.status < 500, status: res.status }; }
-  catch { return { ok: false }; }
-  finally { clearTimeout(t); }
-});
-
-ipcMain.handle("open:external", (_e, url) => { if (/^https?:\/\//.test(url || "")) shell.openExternal(url); });
-
-ipcMain.handle("game:launch", () => {
-  if (game) return { ok: false, reason: "Game's already running." };
-  const s = readSettings();
-  const b = checkBuild(s.buildPath);
-  if (!b.ok) return { ok: false, reason: b.reason };
-  const name = (s.displayName || "").trim();
-  if (!name) return { ok: false, reason: "Set a display name in Settings first." };
-
-  const args = [
-    "-epicapp=Fortnite",
-    "-epicenv=Prod",
-    "-epiclocale=en-us",
-    "-epicportal",
-    "-skippatchcheck",
-    "-nobe",
-    "-fromfl=eac",
-    `-AUTH_LOGIN=${name}@aurora.dev`,
-    "-AUTH_PASSWORD=aurora",
-    "-AUTH_TYPE=epic",
-    ...String(s.extraArgs || "").split(/\s+/).filter(Boolean),
-  ];
-
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 2500);
   try {
-    game = spawn(b.exe, args, { cwd: path.dirname(b.exe), detached: false, stdio: "ignore" });
-  } catch (err) {
-    game = null;
-    return { ok: false, reason: `Couldn't start the game: ${err.message}` };
-  }
-  game.on("error", (err) => { game = null; send("game:status", { state: "closed", reason: err.message }); });
-  game.on("exit", (code) => { game = null; send("game:status", { state: "closed", code }); });
-  send("game:status", { state: "running" });
-  if (s.closeOnLaunch) setTimeout(() => win.minimize(), 1500);
-  return { ok: true, args };
+    const response = await net.fetch(backendUrl, { signal: controller.signal });
+    return { ok: response.status < 500, status: response.status };
+  } catch { return { ok: false }; }
+  finally { clearTimeout(timeout); }
 });
-
+ipcMain.handle("open:external", (_e, url) => {
+  try { const parsed = new URL(url); if (["https:", "http:"].includes(parsed.protocol)) return shell.openExternal(parsed.href); } catch {}
+  return false;
+});
+ipcMain.handle("game:launch", (_e, seasonId) => {
+  if (game) return { ok: false, reason: "The game process is already running." };
+  const settings = readSettings();
+  const season = SEASONS[seasonId];
+  if (!season) return { ok: false, reason: "Choose a season first." };
+  const buildPath = settings.buildPaths?.[seasonId] || "";
+  const build = checkBuild(buildPath, seasonId);
+  if (!build.ok) return { ok: false, reason: build.reason };
+  if (!String(settings.displayName || "").trim()) return { ok: false, reason: "Set a display name in Settings first." };
+  try {
+    // Start the selected local executable without fabricated Epic credentials or anti-cheat bypass flags.
+    game = spawn(build.exe, ["-epicapp=Fortnite", "-epicenv=Prod", "-epiclocale=en-us", "-epicportal"], {
+      cwd: path.dirname(build.exe), detached: false, stdio: "ignore", windowsHide: false
+    });
+  } catch (error) { game = null; return { ok: false, reason: "Couldn't start the selected build: " + error.message }; }
+  game.on("error", error => { game = null; send("game:status", { state: "closed", reason: error.message }); });
+  game.on("exit", code => { game = null; send("game:status", { state: "closed", code }); });
+  send("game:status", { state: "running", seasonId });
+  if (settings.closeOnLaunch) setTimeout(() => win?.minimize(), 1200);
+  return { ok: true };
+});
 ipcMain.handle("game:stop", () => { if (game) { game.kill(); return true; } return false; });
