@@ -220,19 +220,23 @@ ipcMain.handle("fortforge:list", async (_e, seasonId) => {
     chapter: season.chapter, season: season.season, platform: "pc", per_page: "100", sort: "oldest"
   }).toString();
   try {
-    const response = await net.fetch(url, { headers: { Accept: "application/json" } });
-    if (!response.ok) return { ok: false, builds: [], error: "FortForge returned HTTP " + response.status };
-    const json = await response.json();
-    const builds = (Array.isArray(json.data) ? json.data : []).map(b => ({
+    const response = await net.fetch(url, { headers: { Accept: "application/json", "Cache-Control": "no-cache" } });
+    const raw = await response.text();
+    let json;
+    try { json = JSON.parse(raw); } catch { throw new Error("FortForge returned a non-JSON catalogue response (HTTP " + response.status + ")."); }
+    if (!response.ok) throw new Error((json.message || json.error || "FortForge catalogue request failed") + " (HTTP " + response.status + ").");
+    const rows = Array.isArray(json.data) ? json.data : Array.isArray(json.builds) ? json.builds : [];
+    if (!rows.length && Number(json.pagination?.total_items || 0) > 0) throw new Error("FortForge returned catalogue metadata but no build records. Refresh and try again.");
+    const builds = rows.filter(b => String(b.platform || "pc").toLowerCase() === "pc").map(b => ({
       id: b.id, version: b.version || b.title, title: b.title || b.version,
       size: Number(b.file_size_bytes || 0), thumbnail: b.thumbnail_url || "",
       downloadUrl: b.download_url || ("https://fortforge.co.uk/api/v1/builds/" + encodeURIComponent(b.id) + "/download"),
       sourceUrl: "https://fortforge.co.uk/builds/" + encodeURIComponent(b.id),
-      available: !b.availability?.link_offline
+      available: b.availability?.link_offline !== true
     }));
-    return { ok: true, builds };
+    return { ok: true, builds, total: Number(json.pagination?.total_items || builds.length) };
   } catch (error) {
-    return { ok: false, builds: [], error: error.message || "Couldn't reach FortForge." };
+    return { ok: false, builds: [], error: error.message || "Couldn't reach the FortForge build catalogue." };
   }
 });
 ipcMain.handle("fortforge:open", (_e, url) => {
