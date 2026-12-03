@@ -47,7 +47,7 @@ function renderPlayButton() {
 function renderBuild() {
   $("#build-path").textContent = build.buildPath || "No game executable linked";
   const note = $("#build-note"); note.className = "note";
-  if (!build.buildPath) note.textContent = "Select FortniteClient-Win64-Shipping.exe from this season's extracted build.";
+  if (!build.buildPath) note.textContent = "Choose the extracted build folder containing Engine and FortniteGame.";
   else if (!build.ok) { note.textContent = build.reason; note.classList.add("bad"); }
   else if (build.warning) { note.textContent = build.warning; note.classList.add("warn"); }
   else { note.textContent = "Game executable found."; note.classList.add("ok"); }
@@ -102,8 +102,8 @@ async function downloadBuild(url, version, expectedBytes = 0) {
       $("#download-title").textContent = "Download complete";
       $("#download-percent").textContent = "100%";
       $("#download-progress").style.width = "100%";
-      $("#download-detail").textContent = "Verified file saved: " + result.path + ". Next, extract it and select FortniteClient-Win64-Shipping.exe inside the extracted build.";
-      toast("Download verified. Extract it, then select the Fortnite game executable.");
+      $("#download-detail").textContent = "Verified file saved: " + result.path + ". Next, extract it and select the extracted build folder.";
+      toast("Download verified. Extract it, then choose the extracted build folder.");
     } else {
       $("#download-title").textContent = result.cancelled ? "Download cancelled" : "Download failed";
       $("#download-detail").textContent = result.error || "The download could not be completed.";
@@ -134,7 +134,7 @@ function updateDownloadProgress(data) {
     if (data.percent !== 100) return;
     $("#download-percent").textContent = "100%";
     $("#download-progress").style.width = "100%";
-    $("#download-detail").textContent = "File saved and size verified: " + data.path + ". Extract it, then select FortniteClient-Win64-Shipping.exe inside the extracted build.";
+    $("#download-detail").textContent = "File saved and size verified: " + data.path + ". Extract it, then select the extracted build folder.";
   }
   if (data.state === "cancelled" || data.state === "error") {
     $("#download-title").textContent = data.state === "cancelled" ? "Download cancelled" : "Download failed";
