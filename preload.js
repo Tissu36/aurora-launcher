@@ -11,7 +11,7 @@ contextBridge.exposeInMainWorld("aurora", {
   openBuild: seasonId => ipcRenderer.invoke("build:open", seasonId),
   listFortForgeBuilds: seasonId => ipcRenderer.invoke("fortforge:list", seasonId),
   openFortForge: url => ipcRenderer.invoke("fortforge:open", url),
-  startDownload: (url, version) => ipcRenderer.invoke("download:start", { url, version }),
+  startDownload: (url, version, expectedBytes) => ipcRenderer.invoke("download:start", { url, version, expectedBytes }),
   cancelDownload: () => ipcRenderer.invoke("download:cancel"),
   onDownloadProgress: fn => ipcRenderer.on("download:progress", (_event, data) => fn(data)),
   pingBackend: () => ipcRenderer.invoke("backend:ping"),
