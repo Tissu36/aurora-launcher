@@ -79,6 +79,26 @@ function renderSeasonCards() {
       '<span class="season-check">✓</span></button>';
   }).join("");
 }
+function renderRecommended() {
+  const button = $("#install-recommended");
+  const label = $("#recommended-label");
+  if (!button || !label) return;
+  const recommended = builds.filter(item => item.available && item.downloadUrl)
+    .sort((a, b) => String(b.version).localeCompare(String(a.version), undefined, { numeric: true, sensitivity: "base" }))[0];
+  if (!recommended) {
+    button.disabled = true;
+    button.removeAttribute("data-download");
+    label.textContent = builds.length ? "No direct download is currently available for this season." : "Waiting for the season catalogue…";
+    button.textContent = "No build available";
+    return;
+  }
+  button.disabled = false;
+  button.dataset.download = recommended.downloadUrl;
+  button.dataset.version = recommended.version;
+  button.dataset.size = String(recommended.size || 0);
+  label.textContent = "Recommended PC build · " + recommended.version + (recommended.size ? " · " + (recommended.size / 1024 / 1024 / 1024).toFixed(1) + " GB" : "");
+  button.textContent = "Install " + recommended.version + " automatically";
+}
 function renderFortForge() {
   const root = $("#fortforge-list");
   if (!builds.length) { root.innerHTML = '<p class="muted">No PC builds returned for this season. Open FortForge to check the archive.</p>'; return; }
@@ -97,7 +117,7 @@ async function downloadBuild(url, version, expectedBytes = 0) {
   $("#download-title").textContent = "Starting " + version + "…";
   $("#download-percent").textContent = "0%";
   $("#download-progress").style.width = "0%";
-  $("#download-detail").textContent = "Saving to Downloads / Aurora Builds.";
+  $("#download-detail").textContent = "Aurora is saving the build in its managed installation folder.";
   document.querySelectorAll("[data-download]").forEach(button => button.disabled = true);
   try {
     const result = await api.startDownload(url, version, expectedBytes);
@@ -105,7 +125,7 @@ async function downloadBuild(url, version, expectedBytes = 0) {
       $("#download-title").textContent = "Download complete";
       $("#download-percent").textContent = "100%";
       $("#download-progress").style.width = "100%";
-      $("#download-detail").textContent = "Verified file saved: " + result.path + ". Preparing automatic extraction…";
+      $("#download-detail").textContent = "Download verified. Preparing automatic installation…";
       toast("Download verified. Preparing automatic extraction…");
       await offerExtraction(result.path, downloadSeasonId);
     } else {
@@ -128,8 +148,6 @@ async function offerExtraction(archivePath, seasonId = selected) {
   if (!prepared.ok) { toast(prepared.error || "Could not prepare extraction.", true); return; }
   pendingExtraction = prepared;
   $("#extract-season").textContent = "Season: " + prepared.seasonTitle + " · " + formatBytes(prepared.archiveBytes);
-  $("#extract-archive").textContent = prepared.archivePath;
-  $("#extract-destination").textContent = prepared.destination;
   $("#extract-progress").hidden = true;
   $("#extract-confirm").disabled = false;
   $("#extract-confirm").textContent = "Installing…";
@@ -189,14 +207,14 @@ function updateDownloadProgress(data) {
       $("#download-percent").textContent = data.percent + "%";
       $("#download-progress").style.width = data.percent + "%";
     } else $("#download-percent").textContent = formatBytes(data.received) + " received";
-    $("#download-detail").textContent = formatBytes(data.received) + (data.total ? " of " + formatBytes(data.total) : "") + " · Downloads / Aurora Builds";
+    $("#download-detail").textContent = formatBytes(data.received) + (data.total ? " of " + formatBytes(data.total) : "") + " · Aurora managed storage";
   }
   if (data.state === "complete") {
     $("#download-title").textContent = "Download complete";
     if (data.percent !== 100) return;
     $("#download-percent").textContent = "100%";
     $("#download-progress").style.width = "100%";
-    $("#download-detail").textContent = "File saved and verified: " + data.path + ". Aurora will install it automatically.";
+    $("#download-detail").textContent = "File verified. Aurora is preparing automatic installation.";
   }
   if (data.state === "cancelled" || data.state === "error") {
     $("#download-title").textContent = data.state === "cancelled" ? "Download cancelled" : "Download failed";
@@ -215,11 +233,12 @@ async function loadFortForge(request = seasonRequest, seasonId = selected) {
   $("#fortforge-list").innerHTML = '<p class="muted">Checking FortForge for PC builds…</p>';
   const result = await api.listFortForgeBuilds(seasonId);
   if (request !== seasonRequest || seasonId !== selected) return;
-  if (!result.ok) { builds = []; $("#fortforge-list").innerHTML = '<p class="note bad">' + escapeHtml(result.error) + '</p>'; return; }
+  if (!result.ok) { builds = []; $("#fortforge-list").innerHTML = '<p class="note bad">' + escapeHtml(result.error) + '</p>'; renderRecommended(); return; }
   builds = result.builds || [];
   const image = builds.find(item => item.thumbnail && /^https:\/\//i.test(item.thumbnail));
   if (image) seasonArtwork[seasonId] = image.thumbnail;
   renderSeasonCards();
+  renderRecommended();
   renderFortForge();
 }
 async function selectSeason(id) {
@@ -274,6 +293,7 @@ async function init() {
   document.querySelectorAll(".nav").forEach(node => node.addEventListener("click", () => show(node.dataset.view)));
   $("#play").onclick = onPlay;
   $("#refresh-builds").onclick = loadFortForge;
+  $("#install-recommended").onclick = () => { const button = $("#install-recommended"); if (!button.disabled && button.dataset.download) downloadBuild(button.dataset.download, button.dataset.version || "recommended build", Number(button.dataset.size || 0)); };
   $("#season-grid").addEventListener("click", event => {
     const card = event.target.closest("[data-season]"); if (card) selectSeason(card.dataset.season);
   });
