@@ -33,7 +33,12 @@ function writeSettings(patch) {
 function checkBuild(buildPath, seasonId) {
   if (!buildPath) return { ok: false, reason: "No build folder linked for this season." };
   const exe = path.join(buildPath, EXE_REL);
-  if (!fs.existsSync(exe)) return { ok: false, reason: "The Fortnite shipping executable was not found. Select the extracted folder containing FortniteGame and Engine." };
+  const gameFolder = path.join(buildPath, "FortniteGame");
+  const engineFolder = path.join(buildPath, "Engine");
+  if (!fs.existsSync(gameFolder) || !fs.statSync(gameFolder).isDirectory() || !fs.existsSync(engineFolder) || !fs.statSync(engineFolder).isDirectory()) {
+    return { ok: false, reason: "Wrong folder. Select the extracted build's main folder—the one containing both FortniteGame and Engine, not the ZIP file or the FortniteGame folder itself." };
+  }
+  if (!fs.existsSync(exe)) return { ok: false, reason: "The Fortnite executable is missing. Choose the correct extracted PC build folder." };
   const season = SEASONS[seasonId] || SEASONS.c5s1;
   const folder = path.basename(buildPath);
   const warning = folder && !folder.toLowerCase().includes(season.version.replace(".","")) && !folder.includes(season.version)
@@ -59,6 +64,13 @@ app.on("window-all-closed", () => app.quit());
 
 ipcMain.handle("win:minimize", () => win?.minimize());
 ipcMain.handle("win:close", () => win?.close());
+ipcMain.handle("win:zoom", (_e, direction) => {
+  if (!win || win.isDestroyed()) return 1;
+  const current = win.webContents.getZoomFactor();
+  const next = direction === "reset" ? 1 : Math.max(0.8, Math.min(1.25, current + (direction === "in" ? 0.05 : -0.05)));
+  win.webContents.setZoomFactor(next);
+  return next;
+});
 ipcMain.handle("settings:get", () => readSettings());
 ipcMain.handle("settings:set", (_e, patch) => {
   const allowed = {};
@@ -72,7 +84,7 @@ ipcMain.handle("settings:set", (_e, patch) => {
 ipcMain.handle("seasons:list", () => Object.entries(SEASONS).map(([id, value]) => ({ id, ...value })));
 ipcMain.handle("build:pick", async (_e, seasonId) => {
   if (!SEASONS[seasonId]) return null;
-  const r = await dialog.showOpenDialog(win, { title: "Select extracted " + SEASONS[seasonId].title + " folder", properties: ["openDirectory"] });
+  const r = await dialog.showOpenDialog(win, { title: "Select the extracted build folder (contains FortniteGame and Engine)", buttonLabel: "Use this build folder", properties: ["openDirectory"] });
   if (r.canceled || !r.filePaths[0]) return null;
   const settings = readSettings();
   const buildPaths = { ...settings.buildPaths, [seasonId]: r.filePaths[0] };
