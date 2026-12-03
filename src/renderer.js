@@ -14,6 +14,8 @@ const seasonArtwork = {};
 let toastTimer;
 let seasonRequest = 0;
 let downloadBusy = false;
+let pendingExtraction = null;
+let extractionBusy = false;
 function toast(message, error = false) {
   const el = $("#toast"); el.textContent = message; el.classList.toggle("err", error); el.classList.add("show");
   clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), 3300);
@@ -103,7 +105,8 @@ async function downloadBuild(url, version, expectedBytes = 0) {
       $("#download-percent").textContent = "100%";
       $("#download-progress").style.width = "100%";
       $("#download-detail").textContent = "Verified file saved: " + result.path + ". Next, extract it and select the extracted build folder.";
-      toast("Download verified. Extract it, then choose the extracted build folder.");
+      toast("Download verified. Preparing automatic extraction…");
+      await offerExtraction(result.path);
     } else {
       $("#download-title").textContent = result.cancelled ? "Download cancelled" : "Download failed";
       $("#download-detail").textContent = result.error || "The download could not be completed.";
@@ -118,6 +121,62 @@ async function downloadBuild(url, version, expectedBytes = 0) {
     document.querySelectorAll("[data-download]").forEach(button => { button.disabled = button.dataset.available !== "true"; });
   }
 }
+
+async function offerExtraction(archivePath) {
+  const prepared = await api.prepareExtract(archivePath, selected);
+  if (!prepared.ok) { toast(prepared.error || "Could not prepare extraction.", true); return; }
+  pendingExtraction = prepared;
+  $("#extract-season").textContent = "Season: " + prepared.seasonTitle + " · " + formatBytes(prepared.archiveBytes);
+  $("#extract-archive").textContent = prepared.archivePath;
+  $("#extract-destination").textContent = prepared.destination;
+  $("#extract-progress").hidden = true;
+  $("#extract-confirm").disabled = false;
+  $("#extract-confirm").textContent = "Confirm & Extract";
+  $("#extract-cancel").textContent = "Cancel";
+  $("#extract-dialog").showModal();
+}
+async function confirmExtraction() {
+  if (!pendingExtraction || extractionBusy) return;
+  const task = pendingExtraction;
+  extractionBusy = true;
+  $("#extract-confirm").disabled = true;
+  $("#extract-cancel").textContent = "Cancel extraction";
+  $("#extract-progress").hidden = false;
+  $("#extract-status").textContent = "Starting extractor…";
+  $("#extract-percent").textContent = "0%";
+  $("#extract-bar").style.width = "0%";
+  const result = await api.extractBuild(task.archivePath, task.destination, task.seasonId);
+  extractionBusy = false;
+  if (result.ok) {
+    pendingExtraction = null;
+    if (selected === result.seasonId) { build = result; renderBuild(); renderHero(); }
+    $("#extract-dialog").close();
+    toast("Fortnite build extracted, verified, and linked!");
+    return;
+  }
+  if (result.cancelled) {
+    $("#extract-status").textContent = "Extraction cancelled";
+    $("#extract-confirm").disabled = false;
+    $("#extract-confirm").textContent = "Try again";
+    $("#extract-cancel").textContent = "Close";
+    toast("Extraction cancelled.", true);
+    return;
+  }
+  $("#extract-status").textContent = "Extraction failed";
+  $("#extract-confirm").disabled = false;
+  $("#extract-confirm").textContent = "Try again";
+  $("#extract-cancel").textContent = "Close";
+  toast(result.error || "Extraction failed.", true);
+}
+function updateArchiveProgress(data) {
+  if (!data) return;
+  $("#extract-status").textContent = data.detail || (data.state === "verifying" ? "Checking Fortnite files…" : "Extracting…");
+  if (data.percent !== null && data.percent !== undefined) {
+    $("#extract-percent").textContent = data.percent + "%";
+    $("#extract-bar").style.width = data.percent + "%";
+  } else $("#extract-percent").textContent = "Working…";
+}
+
 function updateDownloadProgress(data) {
   if (!data) return;
   if (data.state === "starting") $("#download-title").textContent = "Connecting to build host…";
@@ -230,6 +289,13 @@ async function init() {
   });
   $("#save-settings").onclick = saveSettings;
   $("#cancel-download").onclick = () => api.cancelDownload();
+  $("#extract-confirm").onclick = confirmExtraction;
+  $("#extract-cancel").onclick = async () => {
+    if (extractionBusy) { await api.cancelExtract(); return; }
+    pendingExtraction = null;
+    $("#extract-dialog").close();
+  };
+  api.onArchiveProgress(updateArchiveProgress);
   api.onDownloadProgress(updateDownloadProgress);
   $("#open-site")?.addEventListener("click", () => api.openExternal(settings.websiteUrl));
   api.onGameStatus(data => {
