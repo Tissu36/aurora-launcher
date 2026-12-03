@@ -44,18 +44,11 @@
         </div>
       </section>
       <section class="view pad" id="view-library">
-        <div class="section-heading"><div><p class="kicker mono">YOUR SEASON SELECTOR</p><h2 class="display h2">Season library</h2><p class="muted">Choose a season, then pick the exact PC build version you want. After downloading, extract the archive, then select the extracted build folder.</p></div></div>
+        <div class="section-heading"><div><p class="kicker mono">YOUR SEASON SELECTOR</p><h2 class="display h2">Season library</h2><p class="muted">Choose a season and download a PC build. Aurora can extract it and detect the game folder automatically.</p></div></div>
         <div class="season-grid" id="season-grid"></div>
         <div class="folder-guide">
-          <b class="display">How to link your downloaded build</b>
-          <ol>
-            <li>Download the exact version you want from the list below.</li>
-            <li>Extract the downloaded <strong>.7z</strong> archive completely. If Windows cannot open it, install 7-Zip first.</li>
-            <li>Click <strong>Choose build folder</strong>.</li>
-            <li>Select the extracted main folder containing both <strong>Engine</strong> and <strong>FortniteGame</strong>. If you are already inside the build, you may select <strong>FortniteGame</strong>, <strong>Binaries</strong>, or <strong>Win64</strong>; Aurora searches parent folders automatically.</li>
-            <li>Do not select the <strong>.7z archive</strong> or any <strong>.exe file</strong>. Choose a folder only. Aurora checks for <strong>FortniteClient-Win64-Shipping.exe</strong> itself.</li>
-          </ol>
-          <p>Aurora will locate the executable automatically. Repeat this after switching to a different season/build.</p>
+          <b class="display">Automatic build setup</b>
+          <p>Download a build and Aurora will offer to extract it for you. No WinRAR or separate 7-Zip installation needed. Confirm the suggested folder and Aurora checks the Fortnite files and links the build automatically.</p>
         </div>
         <div class="selected-build card">
           <div class="selected-top"><div><small class="mono ice" id="selected-label">SELECTED SEASON</small><h3 class="display" id="selected-title">Chapter 5 · Season 1</h3><p class="path" id="build-path">No local folder linked</p><p class="note" id="build-note"></p></div><div class="selected-actions"><button class="btn btn-ice" id="pick">Choose build folder</button><button class="btn btn-ghost" id="open-folder">Open folder</button></div></div>
@@ -77,6 +70,19 @@
       </section>
     </main>
   </div>
+  <dialog class="extract-dialog" id="extract-dialog">
+    <div class="extract-modal">
+      <div class="extract-mark">❄</div>
+      <p class="kicker mono">AUTOMATIC BUILD SETUP</p>
+      <h2 class="display">Ready to extract?</h2>
+      <p class="muted" id="extract-season">Aurora found your downloaded Fortnite build.</p>
+      <div class="extract-path"><small>ARCHIVE</small><b id="extract-archive"></b></div>
+      <div class="extract-path"><small>EXTRACT TO</small><b id="extract-destination"></b></div>
+      <p class="muted extract-hint">Aurora will unpack the files, check that the Fortnite game executable is present, and link the build. This can take a while and needs enough free disk space.</p>
+      <div class="download-panel extract-progress" id="extract-progress" hidden><div class="download-top"><b id="extract-status">Extracting…</b><span id="extract-percent">0%</span></div><div class="progress-track"><span id="extract-bar"></span></div></div>
+      <div class="extract-actions"><button class="btn btn-ghost" id="extract-cancel">Cancel</button><button class="btn btn-ice" id="extract-confirm">Confirm &amp; Extract</button></div>
+    </div>
+  </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="renderer.js"></script>
 </body>
