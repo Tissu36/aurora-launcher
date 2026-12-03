@@ -47,14 +47,20 @@
         <div class="section-heading"><div><p class="kicker mono">YOUR SEASON SELECTOR</p><h2 class="display h2">Season library</h2><p class="muted">Choose a season and download a PC build. Aurora can extract it and detect the game folder automatically.</p></div></div>
         <div class="season-grid" id="season-grid"></div>
         <div class="folder-guide">
-          <b class="display">Automatic build setup</b>
-          <p>Just choose a build and press Download & Install. Aurora downloads it, extracts it in the background, checks the files and links the season automatically. No folder hunting, WinRAR or separate 7-Zip required.</p>
+          <b class="display">One-click season installation</b>
+          <p>Choose your season, then click Install. Aurora picks the newest available PC build, downloads it, extracts it and links it automatically. No folder browsing, archive apps or extra setup.</p>
+        </div>
+        <div class="recommended-install card">
+          <div class="recommended-copy"><small class="mono ice">QUICK INSTALL</small><h3 class="display">Get this season ready</h3><p class="muted" id="recommended-label">Checking the newest available PC build…</p></div>
+          <button class="btn btn-ice install-recommended" id="install-recommended" disabled>Finding a build…</button>
         </div>
         <div class="selected-build card">
           <div class="selected-top"><div><small class="mono ice" id="selected-label">SELECTED SEASON</small><h3 class="display" id="selected-title">Chapter 5 · Season 1</h3><p class="path" id="build-path">Not installed yet</p><p class="note" id="build-note"></p></div></div>
-          <div class="fortforge-head"><div><h3 class="display">Available PC builds</h3><p class="muted">Choose the exact version below. If the direct download fails, use that build's FortForge page to download it in your browser.</p></div><button class="btn btn-ghost" id="refresh-builds">Refresh list</button></div>
-          <div id="fortforge-list" class="build-list"><p class="muted">Loading build list…</p></div>
-          <div class="download-panel" id="download-panel" hidden aria-live="polite"><div class="download-top"><b id="download-title">Preparing download…</b><span id="download-percent">0%</span></div><div class="progress-track"><span id="download-progress"></span></div><p id="download-detail" class="muted">Files are saved in Downloads / Aurora Builds. A download is only marked complete after its received size is checked.</p><button class="btn btn-ghost" id="cancel-download">Cancel download</button></div>
+          <details class="advanced-builds"><summary>Advanced · choose a specific build</summary>
+            <div class="fortforge-head"><div><h3 class="display">Available PC builds</h3><p class="muted">Select a specific version only if you need one.</p></div><button class="btn btn-ghost" id="refresh-builds">Refresh list</button></div>
+            <div id="fortforge-list" class="build-list"><p class="muted">Loading build list…</p></div>
+          </details>
+          <div class="download-panel" id="download-panel" hidden aria-live="polite"><div class="download-top"><b id="download-title">Preparing download…</b><span id="download-percent">0%</span></div><div class="progress-track"><span id="download-progress"></span></div><p id="download-detail" class="muted">Aurora stores and installs the build automatically. A download is only marked complete after its received size is checked.</p><button class="btn btn-ghost" id="cancel-download">Cancel download</button></div>
         </div>
         <div class="disclaimer">Just Aurora is an independent fan project, not affiliated with or endorsed by Epic Games. Fortnite and related marks belong to Epic Games. Game files are not included with this launcher.</div>
       </section>
@@ -76,9 +82,7 @@
       <p class="kicker mono">AUTOMATIC BUILD SETUP</p>
       <h2 class="display">Installing your build</h2>
       <p class="muted" id="extract-season">Aurora found your downloaded Fortnite build.</p>
-      <div class="extract-path"><small>ARCHIVE</small><b id="extract-archive"></b></div>
-      <div class="extract-path"><small>EXTRACT TO</small><b id="extract-destination"></b></div>
-      <p class="muted extract-hint">Aurora is unpacking the files and checking the game automatically. This can take a while and needs enough free disk space. You do not need to choose any folders.</p>
+            <p class="muted extract-hint">Aurora is unpacking the files, checking the game and linking this season. Keep the launcher open until installation finishes.</p>
       <div class="download-panel extract-progress" id="extract-progress" hidden><div class="download-top"><b id="extract-status">Extracting…</b><span id="extract-percent">0%</span></div><div class="progress-track"><span id="extract-bar"></span></div></div>
       <div class="extract-actions"><button class="btn btn-ghost" id="extract-cancel">Cancel</button><button class="btn btn-ice" id="extract-confirm">Confirm &amp; Extract</button></div>
     </div>
