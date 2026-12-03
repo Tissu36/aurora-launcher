@@ -84,12 +84,22 @@ ipcMain.handle("settings:set", (_e, patch) => {
 ipcMain.handle("seasons:list", () => Object.entries(SEASONS).map(([id, value]) => ({ id, ...value })));
 ipcMain.handle("build:pick", async (_e, seasonId) => {
   if (!SEASONS[seasonId]) return null;
-  const r = await dialog.showOpenDialog(win, { title: "Select the extracted build folder (contains FortniteGame and Engine)", buttonLabel: "Use this build folder", properties: ["openDirectory"] });
+  const r = await dialog.showOpenDialog(win, {
+    title: "Find FortniteClient-Win64-Shipping.exe inside the extracted build",
+    buttonLabel: "Select Fortnite executable",
+    properties: ["openFile"],
+    filters: [{ name: "Fortnite game executable", extensions: ["exe"] }]
+  });
   if (r.canceled || !r.filePaths[0]) return null;
+  const selectedFile = r.filePaths[0];
+  if (path.basename(selectedFile).toLowerCase() !== "fortniteclient-win64-shipping.exe") {
+    return { seasonId, buildPath: "", ok: false, reason: "That isn't the Fortnite game executable. Select FortniteClient-Win64-Shipping.exe from FortniteGame > Binaries > Win64." };
+  }
+  const buildRoot = path.resolve(path.dirname(selectedFile), "..", "..", "..");
   const settings = readSettings();
-  const buildPaths = { ...settings.buildPaths, [seasonId]: r.filePaths[0] };
+  const buildPaths = { ...settings.buildPaths, [seasonId]: buildRoot };
   writeSettings({ buildPaths });
-  return { seasonId, buildPath: r.filePaths[0], ...checkBuild(r.filePaths[0], seasonId) };
+  return { seasonId, buildPath: buildRoot, ...checkBuild(buildRoot, seasonId) };
 });
 ipcMain.handle("build:check", (_e, seasonId) => {
   const settings = readSettings();
@@ -104,7 +114,7 @@ ipcMain.handle("fortforge:list", async (_e, seasonId) => {
   const season = SEASONS[seasonId];
   if (!season) return { ok: false, builds: [], error: "Unknown season." };
   const url = "https://fortforge.co.uk/api/v1/builds?" + new URLSearchParams({
-    chapter: season.chapter, season: season.season, platform: "pc", per_page: "50", sort: "oldest"
+    chapter: season.chapter, season: season.season, platform: "pc", per_page: "100", sort: "oldest"
   }).toString();
   try {
     const response = await net.fetch(url, { headers: { Accept: "application/json" } });
@@ -114,6 +124,7 @@ ipcMain.handle("fortforge:list", async (_e, seasonId) => {
       id: b.id, version: b.version || b.title, title: b.title || b.version,
       size: Number(b.file_size_bytes || 0), thumbnail: b.thumbnail_url || "",
       downloadUrl: b.download_url || ("https://fortforge.co.uk/api/v1/builds/" + encodeURIComponent(b.id) + "/download"),
+      sourceUrl: "https://fortforge.co.uk/builds/" + encodeURIComponent(b.id),
       available: !b.availability?.link_offline
     }));
     return { ok: true, builds };
