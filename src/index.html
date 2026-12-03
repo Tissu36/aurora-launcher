@@ -12,6 +12,9 @@
   <div class="titlebar">
     <div class="brand"><span class="flake">❄</span> JUST AURORA <span class="ver">FAN PROJECT</span></div>
     <div class="win-btns">
+      <button id="zoom-out" aria-label="Zoom out" title="Zoom out">−</button>
+      <button id="zoom-reset" aria-label="Reset zoom" title="Reset zoom">100%</button>
+      <button id="zoom-in" aria-label="Zoom in" title="Zoom in">+</button>
       <button id="min" aria-label="Minimize"><svg viewBox="0 0 12 12"><path d="M2 6h8" /></svg></button>
       <button id="close" class="x" aria-label="Close"><svg viewBox="0 0 12 12"><path d="M3 3l6 6M9 3l-6 6" /></svg></button>
     </div>
@@ -41,13 +44,13 @@
         </div>
       </section>
       <section class="view pad" id="view-library">
-        <div class="section-heading"><div><p class="kicker mono">YOUR SEASON SELECTOR</p><h2 class="display h2">Season library</h2><p class="muted">Choose a season, find a PC build on FortForge, then link its extracted folder.</p></div></div>
+        <div class="section-heading"><div><p class="kicker mono">YOUR SEASON SELECTOR</p><h2 class="display h2">Season library</h2><p class="muted">Choose a season, download its PC build, extract the archive, then link the main extracted folder containing both FortniteGame and Engine.</p></div></div>
         <div class="season-grid" id="season-grid"></div>
         <div class="selected-build card">
-          <div class="selected-top"><div><small class="mono ice" id="selected-label">SELECTED SEASON</small><h3 class="display" id="selected-title">Chapter 5 · Season 1</h3><p class="path" id="build-path">No local folder linked</p><p class="note" id="build-note"></p></div><div class="selected-actions"><button class="btn btn-ice" id="pick">Link local folder</button><button class="btn btn-ghost" id="open-folder">Open folder</button></div></div>
+          <div class="selected-top"><div><small class="mono ice" id="selected-label">SELECTED SEASON</small><h3 class="display" id="selected-title">Chapter 5 · Season 1</h3><p class="path" id="build-path">No local folder linked</p><p class="note" id="build-note"></p></div><div class="selected-actions"><button class="btn btn-ice" id="pick">Choose extracted folder</button><button class="btn btn-ghost" id="open-folder">Open folder</button></div></div>
           <div class="fortforge-head"><div><h3 class="display">Available PC builds</h3><p class="muted">Build catalogue supplied by FortForge. Download builds directly inside Aurora with progress and cancellation.</p></div><button class="btn btn-ghost" id="refresh-builds">Refresh list</button></div>
           <div id="fortforge-list" class="build-list"><p class="muted">Loading build list…</p></div>
-          <div class="download-panel" id="download-panel" hidden aria-live="polite"><div class="download-top"><b id="download-title">Preparing download…</b><span id="download-percent">0%</span></div><div class="progress-track"><span id="download-progress"></span></div><p id="download-detail" class="muted">Files will be saved in Downloads / Aurora Builds.</p><button class="btn btn-ghost" id="cancel-download">Cancel download</button></div>
+          <div class="download-panel" id="download-panel" hidden aria-live="polite"><div class="download-top"><b id="download-title">Preparing download…</b><span id="download-percent">0%</span></div><div class="progress-track"><span id="download-progress"></span></div><p id="download-detail" class="muted">Files are saved in Downloads / Aurora Builds. A download is only marked complete after its received size is checked.</p><button class="btn btn-ghost" id="cancel-download">Cancel download</button></div>
         </div>
         <div class="disclaimer">Just Aurora is an independent fan project, not affiliated with or endorsed by Epic Games. Fortnite and related marks belong to Epic Games. Game files are not included with this launcher.</div>
       </section>
