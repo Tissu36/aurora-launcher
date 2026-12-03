@@ -111,3 +111,11 @@
 .extract-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:19px}
 .extract-actions button:disabled{opacity:.55;cursor:wait}
 @media(max-width:520px){.extract-modal{padding:20px}.extract-modal h2{font-size:29px}.extract-actions{flex-direction:column-reverse}.extract-actions button{width:100%}}
+
+
+/* One-click recommended build installation */
+.recommended-install{display:flex;align-items:center;justify-content:space-between;gap:18px;margin:16px 0;padding:20px;border:1px solid #a8e6ff45;background:linear-gradient(120deg,#14263b,#0d1929)}
+.recommended-copy{min-width:0}.recommended-copy h3{font-size:23px;margin:5px 0}.recommended-copy p{margin:0;font-size:13px}.install-recommended{min-width:230px;white-space:normal}.install-recommended:disabled{opacity:.55;cursor:not-allowed}
+.advanced-builds{margin-top:18px;border-top:1px solid var(--rule);padding-top:14px}.advanced-builds summary{cursor:pointer;color:var(--muted);font-size:13px;user-select:none}.advanced-builds[open] summary{margin-bottom:14px}.advanced-builds .fortforge-head{margin-top:0}
+@media(max-width:650px){.recommended-install{align-items:stretch;flex-direction:column}.install-recommended{width:100%;min-width:0}}
+.extract-path{display:none!important}
