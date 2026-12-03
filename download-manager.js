@@ -23,7 +23,9 @@ function isPublicHttps(value) {
 }
 function isFortForgeHost(value) {
   try {
-    const host = new URL(value).hostname.toLowerCase();
+    const url = new URL(value);
+    if (url.protocol !== "https:") return false;
+    const host = url.hostname.toLowerCase();
     return host === "fortforge.co.uk" || host.endsWith(".fortforge.co.uk");
   } catch { return false; }
 }
