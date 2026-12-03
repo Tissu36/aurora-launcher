@@ -82,7 +82,7 @@ function renderFortForge() {
   if (!builds.length) { root.innerHTML = '<p class="muted">No PC builds returned for this season. Open FortForge to check the archive.</p>'; return; }
   root.innerHTML = builds.map(item => {
     const size = item.size ? (item.size / 1024 / 1024 / 1024).toFixed(1) + " GB" : "Size unknown";
-    return '<div class="build-row"><div><b class="mono">' + escapeHtml(item.version) + '</b><small>' + size + (item.available ? " · listed" : " · link may be offline") + '</small></div><button class="btn btn-ghost" data-download="' + escapeHtml(item.downloadUrl) + '" data-version="' + escapeHtml(item.version) + '" data-size="' + Number(item.size || 0) + '" data-available="' + (item.available && item.downloadUrl ? "true" : "false") + '" ' + (item.available && item.downloadUrl ? "" : "disabled") + '>Download build ↓</button></div>';
+    return '<div class="build-row"><div><b class="mono">' + escapeHtml(item.version) + '</b><small>' + size + (item.available ? " · available" : " · link may be offline") + '</small></div><div class="build-actions"><button class="btn btn-ghost" data-download="' + escapeHtml(item.downloadUrl) + '" data-version="' + escapeHtml(item.version) + '" data-size="' + Number(item.size || 0) + '" data-available="' + (item.available && item.downloadUrl ? "true" : "false") + '" ' + (item.available && item.downloadUrl ? "" : "disabled") + '>Download this version ↓</button><button class="btn btn-ghost" data-open-build="' + escapeHtml(item.sourceUrl || "") + '">Build details ↗</button></div></div>';
   }).join("");
 }
 function escapeHtml(value) { return String(value ?? "").replace(/[&<>"']/g, ch => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[ch])); }
@@ -102,7 +102,7 @@ async function downloadBuild(url, version, expectedBytes = 0) {
       $("#download-title").textContent = "Download complete";
       $("#download-percent").textContent = "100%";
       $("#download-progress").style.width = "100%";
-      $("#download-detail").textContent = "Verified file saved: " + result.path + ". Next, extract it and choose the main folder containing FortniteGame and Engine.";
+      $("#download-detail").textContent = "Verified file saved: " + result.path + ". Next, extract it and select FortniteClient-Win64-Shipping.exe inside the extracted build.";
       toast("Download size verified. Extract it, then choose the main build folder.");
     } else {
       $("#download-title").textContent = result.cancelled ? "Download cancelled" : "Download failed";
@@ -134,7 +134,7 @@ function updateDownloadProgress(data) {
     if (data.percent !== 100) return;
     $("#download-percent").textContent = "100%";
     $("#download-progress").style.width = "100%";
-    $("#download-detail").textContent = "File saved and size verified: " + data.path + ". Extract it, then choose the main folder containing FortniteGame and Engine.";
+    $("#download-detail").textContent = "File saved and size verified: " + data.path + ". Extract it, then select FortniteClient-Win64-Shipping.exe inside the extracted build.";
   }
   if (data.state === "cancelled" || data.state === "error") {
     $("#download-title").textContent = data.state === "cancelled" ? "Download cancelled" : "Download failed";
@@ -223,7 +223,10 @@ async function init() {
     const card = event.target.closest("[data-season]"); if (card) selectSeason(card.dataset.season);
   });
   $("#fortforge-list").addEventListener("click", event => {
-    const button = event.target.closest("[data-download]"); if (button && !button.disabled) downloadBuild(button.dataset.download, button.dataset.version || "build", Number(button.dataset.size || 0));
+    const source = event.target.closest("[data-open-build]");
+    if (source && source.dataset.openBuild) { api.openFortForge(source.dataset.openBuild); return; }
+    const button = event.target.closest("[data-download]");
+    if (button && !button.disabled) downloadBuild(button.dataset.download, button.dataset.version || "build", Number(button.dataset.size || 0));
   });
   $("#save-settings").onclick = saveSettings;
   $("#cancel-download").onclick = () => api.cancelDownload();
