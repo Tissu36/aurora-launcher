@@ -6,6 +6,10 @@ on:
     branches: ["feature/just-aurora-season-library", "feature/launcher-download-install"]
     tags: ["v*"]
 
+concurrency:
+  group: aurora-windows-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: write
 
