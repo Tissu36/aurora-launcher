@@ -21,12 +21,18 @@ function isPublicHttps(value) {
     return true;
   } catch { return false; }
 }
+function isFortForgeHost(value) {
+  try {
+    const host = new URL(value).hostname.toLowerCase();
+    return host === "fortforge.co.uk" || host.endsWith(".fortforge.co.uk");
+  } catch { return false; }
+}
 function registerDownloadHandlers({ ipcMain, net, app, BrowserWindow }) {
   ipcMain.handle("download:start", async (event, payload = {}) => {
     const rawUrl = String(payload.url || "");
     const version = safeName(payload.version || "build");
     const expectedBytes = Number(payload.expectedBytes || 0);
-    if (!/^https:\/\/fortforge\.co\.uk\//i.test(rawUrl)) return { ok: false, error: "Only FortForge build links are accepted." };
+    if (!isFortForgeHost(rawUrl)) return { ok: false, error: "Only secure FortForge build links are accepted." };
     if (active.size) return { ok: false, error: "A build download is already running." };
 
     const id = String(Date.now()) + "-" + Math.random().toString(36).slice(2, 8);
@@ -36,12 +42,26 @@ function registerDownloadHandlers({ ipcMain, net, app, BrowserWindow }) {
     let outputPath = "";
     try {
       send({ state: "starting", received: 0, total: 0, percent: 0 });
-      const response = await net.fetch(rawUrl, { signal: controller.signal, headers: { Accept: "application/octet-stream,*/*" } });
-      if (!response.ok) throw new Error("Download server returned HTTP " + response.status + ".");
-      if (!isPublicHttps(response.url || rawUrl)) throw new Error("The download redirected to an unsupported or insecure address.");
+      let response = await net.fetch(rawUrl, { signal: controller.signal, headers: { Accept: "application/json,application/octet-stream,*/*" } });
+      if (!response.ok) throw new Error("FortForge returned HTTP " + response.status + " while preparing this build.");
+      if (!isFortForgeHost(response.url || rawUrl)) throw new Error("FortForge redirected to an unexpected address.");
+
+      let resolvedExpectedBytes = expectedBytes;
+      const contentType = String(response.headers.get("content-type") || "").toLowerCase();
+      if (contentType.includes("application/json") || /\/api\/v1\/builds\/[^/]+\/download(?:\?|$)/i.test(rawUrl)) {
+        let linkData;
+        try { linkData = await response.json(); }
+        catch { throw new Error("FortForge did not return a valid download-link response."); }
+        if (!linkData.url || !isFortForgeHost(linkData.url)) throw new Error("FortForge did not provide a valid direct file link for this version.");
+        if (Number(linkData.file_size_bytes) > 0) resolvedExpectedBytes = Number(linkData.file_size_bytes);
+        response = await net.fetch(linkData.url, { signal: controller.signal, headers: { Accept: "application/octet-stream,*/*" } });
+        if (!response.ok) throw new Error("The file host returned HTTP " + response.status + ".");
+        if (!isPublicHttps(response.url || linkData.url)) throw new Error("The file host redirected to an unsupported or insecure address.");
+      }
+
       const total = Number(response.headers.get("content-length") || 0);
-      if (total > MAX_BYTES || expectedBytes > MAX_BYTES) throw new Error("The advertised file is larger than the 100 GB safety limit.");
-      if (expectedBytes > 0 && total > 0 && total !== expectedBytes) throw new Error("The server file size does not match the build catalogue. The download was stopped.");
+      if (total > MAX_BYTES || resolvedExpectedBytes > MAX_BYTES) throw new Error("The advertised file is larger than the 100 GB safety limit.");
+      if (resolvedExpectedBytes > 0 && total > 0 && total !== resolvedExpectedBytes) throw new Error("The server file size does not match the build catalogue. The download was stopped.");
       if (!response.body) throw new Error("The server did not provide a downloadable file.");
 
       const disposition = response.headers.get("content-disposition") || "";
@@ -81,9 +101,9 @@ function registerDownloadHandlers({ ipcMain, net, app, BrowserWindow }) {
         reader.releaseLock();
       }
       if (total > 0 && received !== total) throw new Error("The connection ended early. Received " + received + " of " + total + " bytes; the incomplete file was removed.");
-      if (expectedBytes > 0 && received !== expectedBytes) throw new Error("The download is incomplete. Received " + received + " of " + expectedBytes + " expected bytes; the incomplete file was removed.");
+      if (resolvedExpectedBytes > 0 && received !== resolvedExpectedBytes) throw new Error("The download is incomplete. Received " + received + " of " + expectedBytes + " expected bytes; the incomplete file was removed.");
       if (received === 0) throw new Error("The server returned an empty file. Nothing was saved.");
-      send({ state: "complete", received, total: total || expectedBytes, percent: 100, path: outputPath });
+      send({ state: "complete", received, total: total || resolvedExpectedBytes, percent: 100, path: outputPath });
       return { ok: true, path: outputPath, bytes: received };
     } catch (error) {
       if (outputPath) await fs.promises.rm(outputPath, { force: true }).catch(() => {});
