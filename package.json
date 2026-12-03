@@ -1,7 +1,7 @@
 {
   "name": "just-aurora",
-  "version": "1.1.7",
-  "description": "Just Aurora - independent community launcher with built-in Fortnite archive extraction.",
+  "version": "1.1.8",
+  "description": "Just Aurora - independent community launcher with automatic Fortnite build download and installation.",
   "author": "Aurora Project",
   "main": "main.js",
   "scripts": {
