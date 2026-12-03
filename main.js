@@ -48,6 +48,9 @@ function findBuildRootInside(rootPath) {
   }
   return "";
 }
+function getBuildsRoot() {
+  return path.join(app.getPath("downloads"), "Just Aurora", "Builds");
+}
 function getExtractorPath() {
   return app.isPackaged
     ? path.join(process.resourcesPath, "tools", "7zr.exe")
@@ -127,7 +130,7 @@ ipcMain.handle("seasons:list", () => Object.entries(SEASONS).map(([id, value]) =
 
 ipcMain.handle("archive:prepare", async (_e, archivePath, seasonId) => {
   if (!SEASONS[seasonId]) return { ok: false, error: "Choose a season first." };
-  const downloadsRoot = path.resolve(app.getPath("downloads"), "Aurora Builds");
+  const downloadsRoot = path.resolve(getBuildsRoot());
   const archive = path.resolve(String(archivePath || ""));
   const relative = path.relative(downloadsRoot, archive);
   if (!relative || relative.startsWith("..") || path.isAbsolute(relative) || path.extname(archive).toLowerCase() !== ".7z") {
@@ -143,7 +146,7 @@ ipcMain.handle("archive:prepare", async (_e, archivePath, seasonId) => {
 });
 ipcMain.handle("archive:extract", async (event, archivePath, destination, seasonId) => {
   const prepared = await (async () => {
-    const downloadsRoot = path.resolve(app.getPath("downloads"), "Aurora Builds");
+    const downloadsRoot = path.resolve(getBuildsRoot());
     const archive = path.resolve(String(archivePath || ""));
     const target = path.resolve(String(destination || ""));
     const ar = path.relative(downloadsRoot, archive), tr = path.relative(downloadsRoot, target);
