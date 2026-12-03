@@ -47,7 +47,7 @@ function renderPlayButton() {
 function renderBuild() {
   $("#build-path").textContent = build.buildPath || "No game executable linked";
   const note = $("#build-note"); note.className = "note";
-  if (!build.buildPath) note.textContent = "Choose the extracted build folder, or select FortniteClient-Win64-Shipping.exe.";
+  if (!build.buildPath) note.textContent = "Choose the extracted build folder. Do not choose the .7z archive or an .exe file.";
   else if (!build.ok) { note.textContent = build.reason; note.classList.add("bad"); }
   else if (build.warning) { note.textContent = build.warning; note.classList.add("warn"); }
   else { note.textContent = "Game executable found."; note.classList.add("ok"); }
