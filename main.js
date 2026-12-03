@@ -27,6 +27,34 @@ function findBuildRoot(selectedPath) {
   }
   return "";
 }
+
+function findBuildRootInside(rootPath) {
+  const queue = [{ dir: rootPath, depth: 0 }];
+  let visited = 0;
+  while (queue.length && visited < 3000) {
+    const item = queue.shift(); visited++;
+    const candidate = item.dir;
+    if (fs.existsSync(path.join(candidate, EXE_REL)) &&
+        fs.existsSync(path.join(candidate, "FortniteGame")) &&
+        fs.existsSync(path.join(candidate, "Engine"))) return candidate;
+    if (item.depth >= 7) continue;
+    let entries = [];
+    try { entries = fs.readdirSync(candidate, { withFileTypes: true }); } catch { continue; }
+    for (const entry of entries) {
+      if (!entry.isDirectory() || entry.isSymbolicLink()) continue;
+      if ([".git", "__macosx", "temp"].includes(entry.name.toLowerCase())) continue;
+      queue.push({ dir: path.join(candidate, entry.name), depth: item.depth + 1 });
+    }
+  }
+  return "";
+}
+function getExtractorPath() {
+  return app.isPackaged
+    ? path.join(process.resourcesPath, "tools", "7zr.exe")
+    : path.join(__dirname, "vendor", "7zr.exe");
+}
+const extractionJobs = new Map();
+
 const SETTINGS_FILE = () => path.join(app.getPath("userData"), "settings.json");
 const DEFAULTS = { activeSeason: "c5s1", buildPaths: {}, displayName: "", backendUrl: "http://127.0.0.1:3551", websiteUrl: "https://aurora-c5s1.vercel.app/" , closeOnLaunch: false };
 
@@ -96,6 +124,70 @@ ipcMain.handle("settings:set", (_e, patch) => {
   return writeSettings(allowed);
 });
 ipcMain.handle("seasons:list", () => Object.entries(SEASONS).map(([id, value]) => ({ id, ...value })));
+
+ipcMain.handle("archive:prepare", async (_e, archivePath, seasonId) => {
+  if (!SEASONS[seasonId]) return { ok: false, error: "Choose a season first." };
+  const downloadsRoot = path.resolve(app.getPath("downloads"), "Aurora Builds");
+  const archive = path.resolve(String(archivePath || ""));
+  const relative = path.relative(downloadsRoot, archive);
+  if (!relative || relative.startsWith("..") || path.isAbsolute(relative) || path.extname(archive).toLowerCase() !== ".7z") {
+    return { ok: false, error: "Aurora can only extract a .7z build saved in Downloads / Aurora Builds." };
+  }
+  if (!fs.existsSync(archive) || !fs.statSync(archive).isFile()) return { ok: false, error: "The downloaded archive could not be found." };
+  const extractor = getExtractorPath();
+  if (!fs.existsSync(extractor)) return { ok: false, error: "Aurora's built-in extractor is missing. Please reinstall the launcher." };
+  const base = path.join(path.dirname(archive), path.basename(archive, path.extname(archive)));
+  let destination = base, suffix = 2;
+  while (fs.existsSync(destination)) destination = base + " (" + suffix++ + ")";
+  return { ok: true, archivePath: archive, destination, seasonId, seasonTitle: SEASONS[seasonId].title, archiveBytes: fs.statSync(archive).size };
+});
+ipcMain.handle("archive:extract", async (event, archivePath, destination, seasonId) => {
+  const prepared = await (async () => {
+    const downloadsRoot = path.resolve(app.getPath("downloads"), "Aurora Builds");
+    const archive = path.resolve(String(archivePath || ""));
+    const target = path.resolve(String(destination || ""));
+    const ar = path.relative(downloadsRoot, archive), tr = path.relative(downloadsRoot, target);
+    if (!SEASONS[seasonId] || !ar || ar.startsWith("..") || path.isAbsolute(ar) ||
+        !tr || tr.startsWith("..") || path.isAbsolute(tr) ||
+        path.extname(archive).toLowerCase() !== ".7z" || fs.existsSync(target)) return null;
+    if (!fs.existsSync(archive) || !fs.existsSync(getExtractorPath())) return null;
+    return { archive, target };
+  })();
+  if (!prepared) return { ok: false, error: "The archive or extraction destination is invalid. Please try the download again." };
+  const jobId = String(Date.now()) + "-" + Math.random().toString(36).slice(2, 8);
+  const child = spawn(getExtractorPath(), ["x", "-y", "-bsp1", "-o" + prepared.target, prepared.archive], { windowsHide: true });
+  extractionJobs.set(jobId, child);
+  const sendProgress = (state, detail, percent) => {
+    if (!event.sender.isDestroyed()) event.sender.send("archive:progress", { state, detail, percent });
+  };
+  return await new Promise(resolve => {
+    let output = "", settled = false;
+    const finish = result => { if (settled) return; settled = true; extractionJobs.delete(jobId); resolve(result); };
+    const onData = chunk => {
+      output = (output + chunk.toString()).slice(-12000);
+      const matches = output.match(/(\\d{1,3})%/g);
+      const percent = matches ? Math.max(0, Math.min(99, Number(matches[matches.length - 1].replace("%", "")))) : null;
+      sendProgress("extracting", "Unpacking Fortnite files…", percent);
+    };
+    child.stdout.on("data", onData); child.stderr.on("data", onData);
+    child.on("error", error => finish({ ok: false, error: "Aurora couldn't start its built-in extractor: " + error.message }));
+    child.on("close", code => {
+      if (code !== 0) return finish({ ok: false, cancelled: code === 1, error: code === 1 ? "Extraction was cancelled or the archive is damaged." : "Extraction failed (7-Zip exit code " + code + "). Check that you have enough free disk space and that the .7z file downloaded completely." });
+      sendProgress("verifying", "Checking Fortnite game files…", 100);
+      const buildRoot = findBuildRootInside(prepared.target);
+      if (!buildRoot) return finish({ ok: false, error: "Extraction finished, but Aurora couldn't find Engine, FortniteGame, and FortniteClient-Win64-Shipping.exe together. The archive may not contain a complete PC build." });
+      const settings = readSettings();
+      const buildPaths = { ...settings.buildPaths, [seasonId]: buildRoot };
+      writeSettings({ buildPaths });
+      finish({ ok: true, seasonId, buildPath: buildRoot, ...checkBuild(buildRoot, seasonId) });
+    });
+  });
+});
+ipcMain.handle("archive:cancel", () => {
+  for (const child of extractionJobs.values()) { try { child.kill(); } catch {} }
+  return extractionJobs.size > 0;
+});
+
 ipcMain.handle("build:pick", async (_e, seasonId) => {
   if (!SEASONS[seasonId]) return null;
   const r = await dialog.showOpenDialog(win, {
