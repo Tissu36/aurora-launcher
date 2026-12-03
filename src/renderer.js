@@ -91,6 +91,7 @@ function escapeHtml(value) { return String(value ?? "").replace(/[&<>"']/g, ch =
 async function downloadBuild(url, version, expectedBytes = 0) {
   if (downloadBusy) return;
   downloadBusy = true;
+  const downloadSeasonId = selected;
   const panel = $("#download-panel");
   panel.hidden = false;
   $("#download-title").textContent = "Starting " + version + "…";
@@ -104,9 +105,9 @@ async function downloadBuild(url, version, expectedBytes = 0) {
       $("#download-title").textContent = "Download complete";
       $("#download-percent").textContent = "100%";
       $("#download-progress").style.width = "100%";
-      $("#download-detail").textContent = "Verified file saved: " + result.path + ". Next, extract it and select the extracted build folder.";
+      $("#download-detail").textContent = "Verified file saved: " + result.path + ". Preparing automatic extraction…";
       toast("Download verified. Preparing automatic extraction…");
-      await offerExtraction(result.path);
+      await offerExtraction(result.path, downloadSeasonId);
     } else {
       $("#download-title").textContent = result.cancelled ? "Download cancelled" : "Download failed";
       $("#download-detail").textContent = result.error || "The download could not be completed.";
@@ -122,8 +123,8 @@ async function downloadBuild(url, version, expectedBytes = 0) {
   }
 }
 
-async function offerExtraction(archivePath) {
-  const prepared = await api.prepareExtract(archivePath, selected);
+async function offerExtraction(archivePath, seasonId = selected) {
+  const prepared = await api.prepareExtract(archivePath, seasonId);
   if (!prepared.ok) { toast(prepared.error || "Could not prepare extraction.", true); return; }
   pendingExtraction = prepared;
   $("#extract-season").textContent = "Season: " + prepared.seasonTitle + " · " + formatBytes(prepared.archiveBytes);
