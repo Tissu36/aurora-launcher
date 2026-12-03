@@ -2,6 +2,7 @@ const { contextBridge, ipcRenderer } = require("electron");
 contextBridge.exposeInMainWorld("aurora", {
   minimize: () => ipcRenderer.invoke("win:minimize"),
   close: () => ipcRenderer.invoke("win:close"),
+  zoom: direction => ipcRenderer.invoke("win:zoom", direction),
   getSettings: () => ipcRenderer.invoke("settings:get"),
   setSettings: patch => ipcRenderer.invoke("settings:set", patch),
   listSeasons: () => ipcRenderer.invoke("seasons:list"),
