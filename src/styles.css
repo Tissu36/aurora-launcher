@@ -67,3 +67,28 @@
 .art-c2s1{background-image:linear-gradient(180deg,transparent 5%,#071719d9 100%),url("https://fortnite.gg/img/assets/cats/bg/Ch2-S1.jpg?1742973208=")}
 .art-c3s1{background-image:linear-gradient(180deg,transparent 5%,#0b1022d9 100%),url("https://fortnite.gg/img/assets/cats/bg/Ch3-S1.jpg?1740645300=")}
 @media(max-width:900px){.play-hero{padding:36px 28px 0}.play .title{font-size:clamp(64px,9vw,100px)}.season-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* Refined launcher motion and compact desktop controls */
+.win-btns button{min-width:38px;padding:0 9px;color:var(--muted);font:600 12px "Inconsolata",monospace;transition:background .18s,color .18s}
+.win-btns button:hover{color:var(--fg);background:#ffffff12}
+.win-btns #zoom-reset{min-width:48px;font-size:10px;letter-spacing:.04em}
+.view.on{animation:view-arrive .34s cubic-bezier(.2,.75,.25,1) both}
+@keyframes view-arrive{from{opacity:0;transform:translateY(10px) scale(.995)}to{opacity:1;transform:translateY(0) scale(1)}}
+.season-card{transition:transform .24s cubic-bezier(.2,.75,.25,1),border-color .24s,box-shadow .24s}
+.season-card:hover .season-art{transform:scale(1.055);filter:saturate(1.12) brightness(1.08)}
+.season-art{transition:transform .45s cubic-bezier(.2,.75,.25,1),filter .35s}
+.season-card.selected .season-art{filter:saturate(1.15)}
+.season-card.selected{animation:card-select .35s ease both}
+@keyframes card-select{0%{transform:scale(.985)}55%{transform:scale(1.012)}100%{transform:scale(1)}}
+.play::before{transition:opacity .35s ease,transform 1.2s cubic-bezier(.2,.7,.2,1),filter .5s ease}
+.play[data-season]{animation:hero-enter .5s cubic-bezier(.2,.75,.25,1) both}
+@keyframes hero-enter{from{opacity:.72}to{opacity:1}}
+.play-btn{transition:transform .22s cubic-bezier(.2,.75,.25,1),box-shadow .25s,filter .25s}
+.play-btn:hover{filter:brightness(1.07)}
+.btn{transition:transform .2s cubic-bezier(.2,.75,.25,1),background .2s,border-color .2s}
+.chip{transition:border-color .25s,background .25s,transform .25s}
+.chip.ok{border-color:#78dfb055}
+.progress-track span{background:linear-gradient(90deg,var(--ice),#fff);box-shadow:0 0 14px #a8e6ff55}
+.toast{backdrop-filter:blur(12px);box-shadow:0 12px 36px #0005}
+@media(prefers-reduced-motion:reduce){.view.on,.season-card.selected,.play[data-season]{animation:none!important}.season-art,.play::before,.play-btn,.btn,.chip{transition:none!important}}
