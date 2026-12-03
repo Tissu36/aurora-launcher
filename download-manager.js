@@ -65,7 +65,7 @@ function registerDownloadHandlers({ ipcMain, net, app }) {
       if (!filename) { try { filename = path.basename(new URL(response.url || rawUrl).pathname); } catch {} }
       filename = safeName(path.basename(filename || ("Fortnite-" + version + ".7z")));
       if (!path.extname(filename)) filename += ".7z";
-      const folder = path.join(app.getPath("downloads"), "Aurora Builds");
+      const folder = path.join(app.getPath("downloads"), "Just Aurora", "Builds");
       await fs.promises.mkdir(folder, { recursive: true });
       outputPath = path.join(folder, filename);
       if (fs.existsSync(outputPath)) outputPath = path.join(folder, path.basename(filename, path.extname(filename)) + "-" + Date.now() + path.extname(filename));
