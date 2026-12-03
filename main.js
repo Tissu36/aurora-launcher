@@ -99,14 +99,15 @@ ipcMain.handle("seasons:list", () => Object.entries(SEASONS).map(([id, value]) =
 ipcMain.handle("build:pick", async (_e, seasonId) => {
   if (!SEASONS[seasonId]) return null;
   const r = await dialog.showOpenDialog(win, {
-    title: "Select the extracted Fortnite build folder",
+    title: "Select the Fortnite build folder or game executable",
     buttonLabel: "Use this folder",
-    properties: ["openDirectory", "dontAddToRecent"]
+    properties: ["openFile", "openDirectory", "dontAddToRecent"],
+    filters: [{ name: "Fortnite executable", extensions: ["exe"] }]
   });
   if (r.canceled || !r.filePaths[0]) return null;
   const selectedPath = r.filePaths[0];
   const buildRoot = findBuildRoot(selectedPath);
-  if (!buildRoot) return { seasonId, buildPath: selectedPath, ok: false, reason: "Aurora couldn't find the game files here. Select the extracted folder that contains both Engine and FortniteGame. Do not select the ZIP or 7z file." };
+  if (!buildRoot) return { seasonId, buildPath: selectedPath, ok: false, reason: "Aurora could not find a complete game build. Select the extracted main folder (with Engine and FortniteGame), or choose FortniteClient-Win64-Shipping.exe inside FortniteGame > Binaries > Win64." };
   const settings = readSettings();
   const buildPaths = { ...settings.buildPaths, [seasonId]: buildRoot };
   writeSettings({ buildPaths });
