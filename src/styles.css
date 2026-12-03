@@ -94,3 +94,20 @@
 @media(prefers-reduced-motion:reduce){.view.on,.season-card.selected,.play[data-season]{animation:none!important}.season-art,.play::before,.play-btn,.btn,.chip{transition:none!important}}
 
 .folder-guide{margin:16px 0;padding:15px 18px;border:1px solid var(--rule);border-radius:10px;background:#0d1929;color:var(--muted);font-size:13px;line-height:1.65}.folder-guide>b{display:block;color:var(--fg);font-size:17px;margin-bottom:5px}.folder-guide ol{margin:6px 0 7px;padding-left:21px}.folder-guide strong{color:var(--fg);font-weight:600}.folder-guide p{margin:6px 0 0}.build-actions{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap}.build-actions .btn{font-size:11px;padding:8px 10px;white-space:nowrap}@media(max-width:760px){.build-row{align-items:flex-start;flex-direction:column}.build-actions{justify-content:flex-start;width:100%}}
+
+
+/* Automatic archive extraction confirmation */
+.extract-dialog{width:min(560px,calc(100vw - 36px));max-width:none;padding:0;border:1px solid #ffffff24;border-radius:18px;background:#101d30;color:var(--fg);box-shadow:0 28px 90px #000b}
+.extract-dialog::backdrop{background:#030914c9;backdrop-filter:blur(9px)}
+.extract-modal{padding:27px}
+.extract-mark{display:grid;place-items:center;width:44px;height:44px;border-radius:13px;background:#a8e6ff18;color:var(--ice);font-size:24px;margin-bottom:15px}
+.extract-modal h2{font-size:35px;line-height:1.05;margin:5px 0 9px}
+.extract-modal>.muted{font-size:13px;line-height:1.55}
+.extract-path{display:grid;gap:5px;margin-top:12px;padding:11px 13px;border:1px solid var(--rule);border-radius:9px;background:#0a1524}
+.extract-path small{font:11px "Inconsolata",monospace;letter-spacing:.1em;color:var(--ice)}
+.extract-path b{font:12px "Inconsolata",monospace;overflow-wrap:anywhere;user-select:text}
+.extract-hint{margin:13px 0}
+.extract-progress[hidden]{display:none!important}
+.extract-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:19px}
+.extract-actions button:disabled{opacity:.55;cursor:wait}
+@media(max-width:520px){.extract-modal{padding:20px}.extract-modal h2{font-size:29px}.extract-actions{flex-direction:column-reverse}.extract-actions button{width:100%}}
