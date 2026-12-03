@@ -1,4 +1,5 @@
 name: Build Just Aurora for Windows
+# Rebuild after fully removing the manual folder picker.
 
 on:
   workflow_dispatch:
