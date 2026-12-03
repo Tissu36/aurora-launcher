@@ -1,7 +1,7 @@
 {
   "name": "just-aurora",
-  "version": "1.1.5",
-  "description": "Just Aurora - independent community launcher for season build management.",
+  "version": "1.1.6",
+  "description": "Just Aurora - independent community launcher with built-in Fortnite archive extraction.",
   "author": "Aurora Project",
   "main": "main.js",
   "scripts": {
@@ -34,6 +34,12 @@
       "allowToChangeInstallationDirectory": true,
       "shortcutName": "Just Aurora"
     },
-    "artifactName": "Just-Aurora-Setup-${version}.${ext}"
+    "artifactName": "Just-Aurora-Setup-${version}.${ext}",
+    "extraResources": [
+      {
+        "from": "vendor/7zr.exe",
+        "to": "tools/7zr.exe"
+      }
+    ]
   }
 }
