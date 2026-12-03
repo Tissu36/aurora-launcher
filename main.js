@@ -204,7 +204,7 @@ ipcMain.handle("fortforge:list", async (_e, seasonId) => {
   const season = SEASONS[seasonId];
   if (!season) return { ok: false, builds: [], error: "Unknown season." };
   const url = "https://fortforge.co.uk/api/v1/builds?" + new URLSearchParams({
-    chapter: season.chapter, season: season.season, platform: "pc", per_page: "100", sort: "oldest"
+    chapter: season.chapter, season: season.season, platform: "pc", per_page: "100", sort: "newest"
   }).toString();
   try {
     const response = await net.fetch(url, { headers: { Accept: "application/json", "Cache-Control": "no-cache" } });
