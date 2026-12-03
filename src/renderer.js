@@ -45,9 +45,9 @@ function renderPlayButton() {
   else button.textContent = "Play";
 }
 function renderBuild() {
-  $("#build-path").textContent = build.buildPath || "No local folder linked";
+  $("#build-path").textContent = build.buildPath || "No game executable linked";
   const note = $("#build-note"); note.className = "note";
-  if (!build.buildPath) note.textContent = "Link the extracted folder for this season.";
+  if (!build.buildPath) note.textContent = "Select FortniteClient-Win64-Shipping.exe from this season's extracted build.";
   else if (!build.ok) { note.textContent = build.reason; note.classList.add("bad"); }
   else if (build.warning) { note.textContent = build.warning; note.classList.add("warn"); }
   else { note.textContent = "Game executable found."; note.classList.add("ok"); }
@@ -103,7 +103,7 @@ async function downloadBuild(url, version, expectedBytes = 0) {
       $("#download-percent").textContent = "100%";
       $("#download-progress").style.width = "100%";
       $("#download-detail").textContent = "Verified file saved: " + result.path + ". Next, extract it and select FortniteClient-Win64-Shipping.exe inside the extracted build.";
-      toast("Download size verified. Extract it, then choose the main build folder.");
+      toast("Download verified. Extract it, then select the Fortnite game executable.");
     } else {
       $("#download-title").textContent = result.cancelled ? "Download cancelled" : "Download failed";
       $("#download-detail").textContent = result.error || "The download could not be completed.";
