@@ -70,8 +70,8 @@ function registerDownloadHandlers({ ipcMain, net, app, BrowserWindow }) {
       if (!filename) {
         try { filename = path.basename(new URL(response.url || rawUrl).pathname); } catch {}
       }
-      filename = safeName(path.basename(filename || ("Aurora-" + version + ".download")));
-      if (!path.extname(filename)) filename += ".download";
+      filename = safeName(path.basename(filename || ("Fortnite-" + version + ".7z")));
+      if (!path.extname(filename)) filename += ".7z";
       const folder = path.join(app.getPath("downloads"), "Aurora Builds");
       await fs.promises.mkdir(folder, { recursive: true });
       outputPath = path.join(folder, filename);
@@ -101,7 +101,7 @@ function registerDownloadHandlers({ ipcMain, net, app, BrowserWindow }) {
         reader.releaseLock();
       }
       if (total > 0 && received !== total) throw new Error("The connection ended early. Received " + received + " of " + total + " bytes; the incomplete file was removed.");
-      if (resolvedExpectedBytes > 0 && received !== resolvedExpectedBytes) throw new Error("The download is incomplete. Received " + received + " of " + expectedBytes + " expected bytes; the incomplete file was removed.");
+      if (resolvedExpectedBytes > 0 && received !== resolvedExpectedBytes) throw new Error("The download is incomplete. Received " + received + " of " + resolvedExpectedBytes + " expected bytes; the incomplete file was removed.");
       if (received === 0) throw new Error("The server returned an empty file. Nothing was saved.");
       send({ state: "complete", received, total: total || resolvedExpectedBytes, percent: 100, path: outputPath });
       return { ok: true, path: outputPath, bytes: received };
