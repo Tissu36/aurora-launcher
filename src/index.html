@@ -48,10 +48,10 @@
         <div class="season-grid" id="season-grid"></div>
         <div class="folder-guide">
           <b class="display">Automatic build setup</b>
-          <p>Download a build and Aurora will offer to extract it for you. No WinRAR or separate 7-Zip installation needed. Confirm the suggested folder and Aurora checks the Fortnite files and links the build automatically.</p>
+          <p>Just choose a build and press Download & Install. Aurora downloads it, extracts it in the background, checks the files and links the season automatically. No folder hunting, WinRAR or separate 7-Zip required.</p>
         </div>
         <div class="selected-build card">
-          <div class="selected-top"><div><small class="mono ice" id="selected-label">SELECTED SEASON</small><h3 class="display" id="selected-title">Chapter 5 · Season 1</h3><p class="path" id="build-path">No local folder linked</p><p class="note" id="build-note"></p></div><div class="selected-actions"><button class="btn btn-ice" id="pick">Choose build folder</button><button class="btn btn-ghost" id="open-folder">Open folder</button></div></div>
+          <div class="selected-top"><div><small class="mono ice" id="selected-label">SELECTED SEASON</small><h3 class="display" id="selected-title">Chapter 5 · Season 1</h3><p class="path" id="build-path">No local folder linked</p><p class="note" id="build-note"></p></div><div class="selected-actions"><button class="btn btn-ice" id="pick">Advanced: Link existing build</button><button class="btn btn-ghost" id="open-folder">Open folder</button></div></div>
           <div class="fortforge-head"><div><h3 class="display">Available PC builds</h3><p class="muted">Choose the exact version below. If the direct download fails, use that build's FortForge page to download it in your browser.</p></div><button class="btn btn-ghost" id="refresh-builds">Refresh list</button></div>
           <div id="fortforge-list" class="build-list"><p class="muted">Loading build list…</p></div>
           <div class="download-panel" id="download-panel" hidden aria-live="polite"><div class="download-top"><b id="download-title">Preparing download…</b><span id="download-percent">0%</span></div><div class="progress-track"><span id="download-progress"></span></div><p id="download-detail" class="muted">Files are saved in Downloads / Aurora Builds. A download is only marked complete after its received size is checked.</p><button class="btn btn-ghost" id="cancel-download">Cancel download</button></div>
@@ -74,11 +74,11 @@
     <div class="extract-modal">
       <div class="extract-mark">❄</div>
       <p class="kicker mono">AUTOMATIC BUILD SETUP</p>
-      <h2 class="display">Ready to extract?</h2>
+      <h2 class="display">Installing your build</h2>
       <p class="muted" id="extract-season">Aurora found your downloaded Fortnite build.</p>
       <div class="extract-path"><small>ARCHIVE</small><b id="extract-archive"></b></div>
       <div class="extract-path"><small>EXTRACT TO</small><b id="extract-destination"></b></div>
-      <p class="muted extract-hint">Aurora will unpack the files, check that the Fortnite game executable is present, and link the build. This can take a while and needs enough free disk space.</p>
+      <p class="muted extract-hint">Aurora is unpacking the files and checking the game automatically. This can take a while and needs enough free disk space. You do not need to choose any folders.</p>
       <div class="download-panel extract-progress" id="extract-progress" hidden><div class="download-top"><b id="extract-status">Extracting…</b><span id="extract-percent">0%</span></div><div class="progress-track"><span id="extract-bar"></span></div></div>
       <div class="extract-actions"><button class="btn btn-ghost" id="extract-cancel">Cancel</button><button class="btn btn-ice" id="extract-confirm">Confirm &amp; Extract</button></div>
     </div>
