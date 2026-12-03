@@ -92,3 +92,5 @@
 .progress-track span{background:linear-gradient(90deg,var(--ice),#fff);box-shadow:0 0 14px #a8e6ff55}
 .toast{backdrop-filter:blur(12px);box-shadow:0 12px 36px #0005}
 @media(prefers-reduced-motion:reduce){.view.on,.season-card.selected,.play[data-season]{animation:none!important}.season-art,.play::before,.play-btn,.btn,.chip{transition:none!important}}
+
+.folder-guide{margin:16px 0;padding:15px 18px;border:1px solid var(--rule);border-radius:10px;background:#0d1929;color:var(--muted);font-size:13px;line-height:1.65}.folder-guide>b{display:block;color:var(--fg);font-size:17px;margin-bottom:5px}.folder-guide ol{margin:6px 0 7px;padding-left:21px}.folder-guide strong{color:var(--fg);font-weight:600}.folder-guide p{margin:6px 0 0}.build-actions{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap}.build-actions .btn{font-size:11px;padding:8px 10px;white-space:nowrap}@media(max-width:760px){.build-row{align-items:flex-start;flex-direction:column}.build-actions{justify-content:flex-start;width:100%}}
