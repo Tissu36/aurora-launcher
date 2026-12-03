@@ -18,6 +18,14 @@ jobs:
         with:
           node-version: 20
           cache: npm
+      - name: Download official 7-Zip standalone extractor
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force vendor | Out-Null
+          Invoke-WebRequest -Uri "https://github.com/ip7z/7zip/releases/download/26.06/7zr.exe" -OutFile "vendor/7zr.exe"
+          if ((Get-Item "vendor/7zr.exe").Length -lt 100KB) { throw "The official 7-Zip extractor download is incomplete." }
+          & "vendor/7zr.exe" | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw "The bundled 7-Zip extractor failed its startup check." }
       - run: npm ci
       - run: npm run dist
       - uses: actions/upload-artifact@v4
@@ -28,9 +36,9 @@ jobs:
         if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/')
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.1.5
+          tag_name: v1.1.6
           target_commitish: ${{ github.sha }}
-          name: Just Aurora 1.1.5
+          name: Just Aurora 1.1.6
           prerelease: true
           generate_release_notes: true
           files: dist/*.exe
