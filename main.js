@@ -13,6 +13,20 @@ const SEASONS = {
   c3s1: { title: "Chapter 3 · Season 1", short: "C3S1", version: "19.00", chapter: "Chapter 3", season: "Season 1" },
 };
 const EXE_REL = path.join("FortniteGame", "Binaries", "Win64", "FortniteClient-Win64-Shipping.exe");
+function findBuildRoot(selectedPath) {
+  let current = selectedPath;
+  try { if (fs.existsSync(current) && fs.statSync(current).isFile()) current = path.dirname(current); } catch {}
+  for (let i = 0; i < 6; i++) {
+    const candidate = path.resolve(current);
+    if (fs.existsSync(path.join(candidate, EXE_REL)) &&
+        fs.existsSync(path.join(candidate, "FortniteGame")) &&
+        fs.existsSync(path.join(candidate, "Engine"))) return candidate;
+    const parent = path.dirname(candidate);
+    if (parent === candidate) break;
+    current = parent;
+  }
+  return "";
+}
 const SETTINGS_FILE = () => path.join(app.getPath("userData"), "settings.json");
 const DEFAULTS = { activeSeason: "c5s1", buildPaths: {}, displayName: "", backendUrl: "http://127.0.0.1:3551", websiteUrl: "https://aurora-c5s1.vercel.app/" , closeOnLaunch: false };
 
@@ -85,17 +99,14 @@ ipcMain.handle("seasons:list", () => Object.entries(SEASONS).map(([id, value]) =
 ipcMain.handle("build:pick", async (_e, seasonId) => {
   if (!SEASONS[seasonId]) return null;
   const r = await dialog.showOpenDialog(win, {
-    title: "Find FortniteClient-Win64-Shipping.exe inside the extracted build",
-    buttonLabel: "Select Fortnite executable",
-    properties: ["openFile"],
-    filters: [{ name: "Fortnite game executable", extensions: ["exe"] }]
+    title: "Select the extracted Fortnite build folder",
+    buttonLabel: "Use this folder",
+    properties: ["openDirectory", "dontAddToRecent"]
   });
   if (r.canceled || !r.filePaths[0]) return null;
-  const selectedFile = r.filePaths[0];
-  if (path.basename(selectedFile).toLowerCase() !== "fortniteclient-win64-shipping.exe") {
-    return { seasonId, buildPath: "", ok: false, reason: "That isn't the Fortnite game executable. Select FortniteClient-Win64-Shipping.exe from FortniteGame > Binaries > Win64." };
-  }
-  const buildRoot = path.resolve(path.dirname(selectedFile), "..", "..", "..");
+  const selectedPath = r.filePaths[0];
+  const buildRoot = findBuildRoot(selectedPath);
+  if (!buildRoot) return { seasonId, buildPath: selectedPath, ok: false, reason: "Aurora couldn't find the game files here. Select the extracted folder that contains both Engine and FortniteGame. Do not select the ZIP or 7z file." };
   const settings = readSettings();
   const buildPaths = { ...settings.buildPaths, [seasonId]: buildRoot };
   writeSettings({ buildPaths });
