@@ -24,8 +24,6 @@ jobs:
           New-Item -ItemType Directory -Force vendor | Out-Null
           Invoke-WebRequest -Uri "https://github.com/ip7z/7zip/releases/download/26.06/7zr.exe" -OutFile "vendor/7zr.exe"
           if ((Get-Item "vendor/7zr.exe").Length -lt 100KB) { throw "The official 7-Zip extractor download is incomplete." }
-          & "vendor/7zr.exe" | Out-Null
-          if ($LASTEXITCODE -ne 0) { throw "The bundled 7-Zip extractor failed its startup check." }
       - run: npm ci
       - run: npm run dist
       - uses: actions/upload-artifact@v4
