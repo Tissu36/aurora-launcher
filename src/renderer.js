@@ -47,13 +47,13 @@ function renderPlayButton() {
   else button.textContent = "Play";
 }
 function renderBuild() {
-  $("#build-path").textContent = build.buildPath || "No game executable linked";
+  $("#build-path").textContent = build.buildPath || "Not installed yet";
   const note = $("#build-note"); note.className = "note";
   if (!build.buildPath) note.textContent = "No folder selection needed. Choose a season and download a PC build below; Aurora will extract and link it automatically.";
   else if (!build.ok) { note.textContent = build.reason; note.classList.add("bad"); }
   else if (build.warning) { note.textContent = build.warning; note.classList.add("warn"); }
   else { note.textContent = "Game executable found."; note.classList.add("ok"); }
-  setChip("#chip-build", build.ok, build.ok ? currentSeason().version + " linked" : build.buildPath ? "Folder invalid" : "Not linked");
+  setChip("#chip-build", build.ok, build.ok ? currentSeason().version + " installed" : "Not installed");
   renderPlayButton();
 }
 async function refreshBuild(request = seasonRequest, seasonId = selected) {
@@ -240,12 +240,6 @@ async function selectSeason(id) {
     if (request === seasonRequest) toast(error.message || "Couldn't switch season.", true);
   }
 }
-async function pickBuild() {
-  const seasonId = selected;
-  const result = await api.pickBuild(seasonId); if (!result || seasonId !== selected) return;
-  build = result; renderBuild();
-  toast(result.ok ? "Local build linked to " + currentSeason().short : result.reason, !result.ok);
-}
 async function onPlay() {
   if (gameState === "running") { await api.stop(); return; }
   if (!build.ok) { show("library"); return; }
@@ -278,8 +272,7 @@ async function init() {
   $("#zoom-out").onclick = () => api.zoom("out");
   $("#zoom-reset").onclick = () => api.zoom("reset");
   document.querySelectorAll(".nav").forEach(node => node.addEventListener("click", () => show(node.dataset.view)));
-  $("#play").onclick = onPlay; $("#pick").onclick = pickBuild;
-  $("#open-folder").onclick = () => build.buildPath ? api.openBuild(selected) : toast("No folder linked for this season.", true);
+  $("#play").onclick = onPlay;
   $("#refresh-builds").onclick = loadFortForge;
   $("#season-grid").addEventListener("click", event => {
     const card = event.target.closest("[data-season]"); if (card) selectSeason(card.dataset.season);
