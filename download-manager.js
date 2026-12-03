@@ -25,6 +25,7 @@ function registerDownloadHandlers({ ipcMain, net, app, BrowserWindow }) {
   ipcMain.handle("download:start", async (event, payload = {}) => {
     const rawUrl = String(payload.url || "");
     const version = safeName(payload.version || "build");
+    const expectedBytes = Number(payload.expectedBytes || 0);
     if (!/^https:\/\/fortforge\.co\.uk\//i.test(rawUrl)) return { ok: false, error: "Only FortForge build links are accepted." };
     if (active.size) return { ok: false, error: "A build download is already running." };
 
@@ -39,7 +40,8 @@ function registerDownloadHandlers({ ipcMain, net, app, BrowserWindow }) {
       if (!response.ok) throw new Error("Download server returned HTTP " + response.status + ".");
       if (!isPublicHttps(response.url || rawUrl)) throw new Error("The download redirected to an unsupported or insecure address.");
       const total = Number(response.headers.get("content-length") || 0);
-      if (total > MAX_BYTES) throw new Error("The advertised file is larger than the 100 GB safety limit.");
+      if (total > MAX_BYTES || expectedBytes > MAX_BYTES) throw new Error("The advertised file is larger than the 100 GB safety limit.");
+      if (expectedBytes > 0 && total > 0 && total !== expectedBytes) throw new Error("The server file size does not match the build catalogue. The download was stopped.");
       if (!response.body) throw new Error("The server did not provide a downloadable file.");
 
       const disposition = response.headers.get("content-disposition") || "";
@@ -78,7 +80,10 @@ function registerDownloadHandlers({ ipcMain, net, app, BrowserWindow }) {
         await file.close();
         reader.releaseLock();
       }
-      send({ state: "complete", received, total, percent: 100, path: outputPath });
+      if (total > 0 && received !== total) throw new Error("The connection ended early. Received " + received + " of " + total + " bytes; the incomplete file was removed.");
+      if (expectedBytes > 0 && received !== expectedBytes) throw new Error("The download is incomplete. Received " + received + " of " + expectedBytes + " expected bytes; the incomplete file was removed.");
+      if (received === 0) throw new Error("The server returned an empty file. Nothing was saved.");
+      send({ state: "complete", received, total: total || expectedBytes, percent: 100, path: outputPath });
       return { ok: true, path: outputPath, bytes: received };
     } catch (error) {
       if (outputPath) await fs.promises.rm(outputPath, { force: true }).catch(() => {});
