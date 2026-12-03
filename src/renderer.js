@@ -84,7 +84,7 @@ function renderFortForge() {
   if (!builds.length) { root.innerHTML = '<p class="muted">No PC builds returned for this season. Open FortForge to check the archive.</p>'; return; }
   root.innerHTML = builds.map(item => {
     const size = item.size ? (item.size / 1024 / 1024 / 1024).toFixed(1) + " GB" : "Size unknown";
-    return '<div class="build-row"><div><b class="mono">' + escapeHtml(item.version) + '</b><small>' + size + (item.available ? " · available" : " · link may be offline") + '</small></div><div class="build-actions"><button class="btn btn-ghost" data-download="' + escapeHtml(item.downloadUrl) + '" data-version="' + escapeHtml(item.version) + '" data-size="' + Number(item.size || 0) + '" data-available="' + (item.available && item.downloadUrl ? "true" : "false") + '" ' + (item.available && item.downloadUrl ? "" : "disabled") + '>Download this version ↓</button><button class="btn btn-ghost" data-open-build="' + escapeHtml(item.sourceUrl || "") + '">Build details ↗</button></div></div>';
+    return '<div class="build-row"><div><b class="mono">' + escapeHtml(item.version) + '</b><small>' + size + (item.available ? " · available" : " · link may be offline") + '</small></div><div class="build-actions"><button class="btn btn-ghost" data-download="' + escapeHtml(item.downloadUrl) + '" data-version="' + escapeHtml(item.version) + '" data-size="' + Number(item.size || 0) + '" data-available="' + (item.available && item.downloadUrl ? "true" : "false") + '" ' + (item.available && item.downloadUrl ? "" : "disabled") + '>Download &amp; Install ↓</button><button class="btn btn-ghost" data-open-build="' + escapeHtml(item.sourceUrl || "") + '">Build details ↗</button></div></div>';
   }).join("");
 }
 function escapeHtml(value) { return String(value ?? "").replace(/[&<>"']/g, ch => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[ch])); }
@@ -132,9 +132,11 @@ async function offerExtraction(archivePath, seasonId = selected) {
   $("#extract-destination").textContent = prepared.destination;
   $("#extract-progress").hidden = true;
   $("#extract-confirm").disabled = false;
-  $("#extract-confirm").textContent = "Confirm & Extract";
+  $("#extract-confirm").textContent = "Installing…";
   $("#extract-cancel").textContent = "Cancel";
   $("#extract-dialog").showModal();
+  // Start extraction immediately: downloading a build is the only setup action users need.
+  await confirmExtraction();
 }
 async function confirmExtraction() {
   if (!pendingExtraction || extractionBusy) return;
@@ -194,7 +196,7 @@ function updateDownloadProgress(data) {
     if (data.percent !== 100) return;
     $("#download-percent").textContent = "100%";
     $("#download-progress").style.width = "100%";
-    $("#download-detail").textContent = "File saved and size verified: " + data.path + ". Extract it, then select the extracted build folder.";
+    $("#download-detail").textContent = "File saved and verified: " + data.path + ". Aurora will install it automatically.";
   }
   if (data.state === "cancelled" || data.state === "error") {
     $("#download-title").textContent = data.state === "cancelled" ? "Download cancelled" : "Download failed";
