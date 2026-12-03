@@ -43,13 +43,13 @@ function renderPlayButton() {
   const button = $("#play"); button.className = "play-btn display";
   if (gameState === "running") { button.textContent = "Stop game"; button.classList.add("ingame"); }
   else if (gameState === "launching") { button.textContent = "Launching…"; button.classList.add("busy"); }
-  else if (!build.ok) { button.textContent = "Link build"; button.classList.add("setup"); }
+  else if (!build.ok) { button.textContent = "Get a build"; button.classList.add("setup"); }
   else button.textContent = "Play";
 }
 function renderBuild() {
   $("#build-path").textContent = build.buildPath || "No game executable linked";
   const note = $("#build-note"); note.className = "note";
-  if (!build.buildPath) note.textContent = "Choose the extracted build folder. Do not choose the .7z archive or an .exe file.";
+  if (!build.buildPath) note.textContent = "No folder selection needed. Choose a season and download a PC build below; Aurora will extract and link it automatically.";
   else if (!build.ok) { note.textContent = build.reason; note.classList.add("bad"); }
   else if (build.warning) { note.textContent = build.warning; note.classList.add("warn"); }
   else { note.textContent = "Game executable found."; note.classList.add("ok"); }
@@ -248,7 +248,7 @@ async function pickBuild() {
 }
 async function onPlay() {
   if (gameState === "running") { await api.stop(); return; }
-  if (!build.ok) { show("library"); return toast("Link a valid extracted build folder first.", true); }
+  if (!build.ok) { show("library"); return; }
   if (!String(settings.displayName || "").trim()) { show("settings"); $("#s-name").focus(); return toast("Set a display name first.", true); }
   gameState = "launching"; renderPlayButton();
   const result = await api.launch(selected);
@@ -310,7 +310,7 @@ async function init() {
   $("#s-name").value = settings.displayName || ""; $("#s-backend").value = settings.backendUrl || "";
   $("#s-site").value = settings.websiteUrl || ""; $("#s-close").checked = !!settings.closeOnLaunch;
   seasons = await api.listSeasons(); renderSeasonCards(); renderHero();
-  await refreshBuild(); await loadFortForge(); pingBackend();
+  await refreshBuild(); await loadFortForge(); if (!build.ok) show("library"); pingBackend();
   setInterval(pingBackend, 30000);
 }
 init().catch(error => toast(error.message || "Launcher failed to initialise.", true));
