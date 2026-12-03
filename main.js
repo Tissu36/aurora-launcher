@@ -188,22 +188,6 @@ ipcMain.handle("archive:cancel", () => {
   return extractionJobs.size > 0;
 });
 
-ipcMain.handle("build:pick", async (_e, seasonId) => {
-  if (!SEASONS[seasonId]) return null;
-  const r = await dialog.showOpenDialog(win, {
-    title: "Select the extracted Fortnite build folder",
-    buttonLabel: "Use this folder",
-    properties: ["openDirectory", "dontAddToRecent"]
-  });
-  if (r.canceled || !r.filePaths[0]) return null;
-  const selectedPath = r.filePaths[0];
-  const buildRoot = findBuildRoot(selectedPath);
-  if (!buildRoot) return { seasonId, buildPath: selectedPath, ok: false, reason: "Aurora couldn't find a complete Fortnite build. First extract the .7z archive. Then select the main extracted folder containing Engine and FortniteGame. Do not select the .7z file or an .exe file." };
-  const settings = readSettings();
-  const buildPaths = { ...settings.buildPaths, [seasonId]: buildRoot };
-  writeSettings({ buildPaths });
-  return { seasonId, buildPath: buildRoot, ...checkBuild(buildRoot, seasonId) };
-});
 ipcMain.handle("build:check", (_e, seasonId) => {
   const settings = readSettings();
   const buildPath = settings.buildPaths?.[seasonId] || "";
