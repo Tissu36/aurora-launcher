@@ -21,6 +21,7 @@
       <button class="nav on" data-view="play"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" /></svg><span>Play</span></button>
       <button class="nav" data-view="library"><svg viewBox="0 0 24 24"><path d="M4 5h6v14H4zM14 5h6v14h-6z" /></svg><span>Library</span></button>
       <button class="nav" data-view="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" /></svg><span>Settings</span></button>
+      <button class="nav" data-view="account"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 21c.7-4 3.4-6 8-6s7.3 2 8 6" /></svg><span>Account</span></button>
       <div class="credit">Made by<br /><b>Whykrushy</b><br />Aur Krushy</div>
     </nav>
 
@@ -65,6 +66,35 @@
         </div>
       </section>
 
+      <!-- ACCOUNT -->
+      <section class="view pad account-view" id="view-account">
+        <p class="kicker mono">YOUR AURORA ID</p>
+        <h2 class="display h2">Account</h2>
+        <div class="card account-card">
+          <div id="account-signed" hidden>
+            <div class="account-avatar" aria-hidden="true">A</div>
+            <h3 class="display" id="account-display-name">Aurora Player</h3>
+            <p class="muted" id="account-email"></p>
+            <p class="account-note">Your account session is protected by Windows secure storage on this PC.</p>
+            <button class="btn btn-ghost" id="account-logout">Log out</button>
+          </div>
+          <div id="account-guest">
+            <div class="auth-tabs">
+              <button class="auth-tab active" id="auth-tab-login" type="button">Log in</button>
+              <button class="auth-tab" id="auth-tab-register" type="button">Create account</button>
+            </div>
+            <p class="muted" id="auth-intro">Log in to sync your Aurora account and future purchases.</p>
+            <form id="auth-form" class="form account-form">
+              <label class="field" id="auth-name-wrap" hidden><span>Display name</span><input id="auth-name" maxlength="24" autocomplete="nickname" placeholder="Your Aurora name" /></label>
+              <label class="field"><span>Email</span><input id="auth-email" type="email" maxlength="254" autocomplete="email" required placeholder="you@example.com" /></label>
+              <label class="field"><span>Password</span><input id="auth-password" type="password" minlength="10" maxlength="128" autocomplete="current-password" required placeholder="At least 10 characters" /></label>
+              <button class="btn btn-ice auth-submit" id="auth-submit" type="submit">Log in</button>
+            </form>
+            <p class="account-note" id="auth-status" role="status">Account service setup is required before registration and login can work.</p>
+          </div>
+        </div>
+      </section>
+
       <!-- SETTINGS -->
       <section class="view pad" id="view-settings">
         <h2 class="display h2">Settings</h2>
@@ -72,6 +102,7 @@
           <label class="field"><span>Display name</span><input id="s-name" maxlength="24" placeholder="Aur Krushy" /><em>What shows in the lobby.</em></label>
           <label class="field"><span>Backend URL</span><input id="s-backend" class="mono" placeholder="http://127.0.0.1:3551" /><em>Your private server backend.</em></label>
           <label class="field"><span>Website URL</span><input id="s-site" class="mono" placeholder="https://your-aurora-site.vercel.app" /></label>
+          <label class="field"><span>Account API URL</span><input id="s-auth-api" class="mono" placeholder="https://aurora-auth-api.your-subdomain.workers.dev" /><em>HTTPS address of the separate Aurora account Worker.</em></label>
           <label class="field"><span>Extra launch args</span><input id="s-args" class="mono" placeholder="optional" /></label>
           <label class="toggle"><input type="checkbox" id="s-close" /><span class="track"><span class="knob"></span></span>Minimize launcher when the game starts</label>
         </div>
