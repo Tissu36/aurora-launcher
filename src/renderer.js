@@ -115,7 +115,21 @@ async function submitAuth(event) {
   }
 }
 
-async function requestPasswordReset() {\n  const email = $("#auth-email").value.trim();\n  if (!email) return toast("Enter your account email first.", true);\n  try { await api.requestPasswordReset(email); $("#auth-status").textContent = "If a verified account exists, a password-reset link has been sent."; toast("Check your email for a reset link."); }\n  catch (err) { $("#auth-status").textContent = err.message; toast(err.message, true); }\n}\n\nasync function resendVerification() {\n  const email = $("#auth-email").value.trim();\n  if (!email) return toast("Enter your account email first.", true);\n  try { await api.resendVerification(email); $("#auth-status").textContent = "If your account needs verification, a new link has been sent."; toast("Check your email."); }\n  catch (err) { $("#auth-status").textContent = err.message; toast(err.message, true); }\n}\n\nasync function logoutAccount() {
+async function requestPasswordReset() {
+  const email = $("#auth-email").value.trim();
+  if (!email) return toast("Enter your account email first.", true);
+  try { await api.requestPasswordReset(email); $("#auth-status").textContent = "If a verified account exists, a password-reset link has been sent."; toast("Check your email for a reset link."); }
+  catch (err) { $("#auth-status").textContent = err.message; toast(err.message, true); }
+}
+
+async function resendVerification() {
+  const email = $("#auth-email").value.trim();
+  if (!email) return toast("Enter your account email first.", true);
+  try { await api.resendVerification(email); $("#auth-status").textContent = "If your account needs verification, a new link has been sent."; toast("Check your email."); }
+  catch (err) { $("#auth-status").textContent = err.message; toast(err.message, true); }
+}
+
+async function logoutAccount() {
   try {
     await api.logoutAccount();
     account = null;
@@ -181,7 +195,9 @@ async function init() {
   $("#play").onclick = onPlay;
   $("#auth-tab-login").onclick = () => setAuthMode("login");
   $("#auth-tab-register").onclick = () => setAuthMode("register");
-  $("#auth-form").addEventListener("submit", submitAuth);\n  $("#auth-forgot").onclick = requestPasswordReset;\n  $("#auth-resend").onclick = resendVerification;
+  $("#auth-form").addEventListener("submit", submitAuth);
+  $("#auth-forgot").onclick = requestPasswordReset;
+  $("#auth-resend").onclick = resendVerification;
   $("#account-logout").onclick = logoutAccount;
   $("#pick").onclick = pick;
   $("#open-folder").onclick = () => (build.buildPath ? api.openBuild() : toast("Pick a build folder first.", true));
