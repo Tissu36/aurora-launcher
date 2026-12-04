@@ -93,13 +93,19 @@ async function submitAuth(event) {
   $("#auth-status").textContent = "Connecting securely to Aurora…";
   try {
     const details = { email, password, ...(authMode === "register" ? { displayName } : {}) };
-    account = authMode === "register" ? await api.registerAccount(details) : await api.loginAccount(details);
-    settings = await api.getSettings();
+    const result = authMode === "register" ? await api.registerAccount(details) : await api.loginAccount(details);
     $("#auth-password").value = "";
-    renderAccount();
-    renderPlay();
-    toast(authMode === "register" ? "Aurora account created." : "Logged in to Aurora.");
-    $("#auth-status").textContent = "Account connected.";
+    if (authMode === "register" && result.verificationRequired) {
+      account = null;
+      $("#auth-status").textContent = `We sent a verification link to ${result.email}. Open it, then return here to log in.`;
+      toast("Check your email to verify Aurora.");
+    } else {
+      account = result.user || result;
+      settings = await api.getSettings();
+      renderAccount(); renderPlay();
+      toast("Logged in to Aurora.");
+      $("#auth-status").textContent = "Account connected.";
+    }
   } catch (err) {
     $("#auth-status").textContent = err.message || "Could not connect to the account service.";
     toast($("#auth-status").textContent, true);
@@ -109,7 +115,7 @@ async function submitAuth(event) {
   }
 }
 
-async function logoutAccount() {
+async function requestPasswordReset() {\n  const email = $("#auth-email").value.trim();\n  if (!email) return toast("Enter your account email first.", true);\n  try { await api.requestPasswordReset(email); $("#auth-status").textContent = "If a verified account exists, a password-reset link has been sent."; toast("Check your email for a reset link."); }\n  catch (err) { $("#auth-status").textContent = err.message; toast(err.message, true); }\n}\n\nasync function resendVerification() {\n  const email = $("#auth-email").value.trim();\n  if (!email) return toast("Enter your account email first.", true);\n  try { await api.resendVerification(email); $("#auth-status").textContent = "If your account needs verification, a new link has been sent."; toast("Check your email."); }\n  catch (err) { $("#auth-status").textContent = err.message; toast(err.message, true); }\n}\n\nasync function logoutAccount() {
   try {
     await api.logoutAccount();
     account = null;
@@ -175,7 +181,7 @@ async function init() {
   $("#play").onclick = onPlay;
   $("#auth-tab-login").onclick = () => setAuthMode("login");
   $("#auth-tab-register").onclick = () => setAuthMode("register");
-  $("#auth-form").addEventListener("submit", submitAuth);
+  $("#auth-form").addEventListener("submit", submitAuth);\n  $("#auth-forgot").onclick = requestPasswordReset;\n  $("#auth-resend").onclick = resendVerification;
   $("#account-logout").onclick = logoutAccount;
   $("#pick").onclick = pick;
   $("#open-folder").onclick = () => (build.buildPath ? api.openBuild() : toast("Pick a build folder first.", true));
