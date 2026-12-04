@@ -97,8 +97,8 @@ ipcMain.handle("settings:set", (_e, patch) => writeSettings(patch));
 
 ipcMain.handle("auth:register", async (_e, details) => {
   const data = await authRequest("/v1/register", "POST", details);
-  writeSettings({ displayName: data.user.displayName });
-  return data.user;
+  if (data.user?.displayName) writeSettings({ displayName: data.user.displayName });
+  return data;
 });
 ipcMain.handle("auth:login", async (_e, details) => {
   const data = await authRequest("/v1/login", "POST", details);
