@@ -4,6 +4,8 @@ const $ = (s) => document.querySelector(s);
 let settings = {};
 let build = { ok: false };
 let gameState = "idle"; // idle | launching | running
+let account = null;
+let authMode = "login";
 
 let toastT;
 function toast(msg, err) {
@@ -45,6 +47,77 @@ async function pingBackend() {
   setChip("#chip-backend", r.ok, r.ok ? "Online" : "Offline");
 }
 
+function renderAccount() {
+  const signed = !!account;
+  $("#account-signed").hidden = !signed;
+  $("#account-guest").hidden = signed;
+  if (signed) {
+    $("#account-display-name").textContent = account.displayName || "Aurora Player";
+    $("#account-email").textContent = account.email || "";
+  }
+}
+
+function setAuthMode(mode) {
+  authMode = mode;
+  const register = mode === "register";
+  $("#auth-tab-login").classList.toggle("active", !register);
+  $("#auth-tab-register").classList.toggle("active", register);
+  $("#auth-name-wrap").hidden = !register;
+  $("#auth-password").autocomplete = register ? "new-password" : "current-password";
+  $("#auth-submit").textContent = register ? "Create account" : "Log in";
+  $("#auth-intro").textContent = register
+    ? "Create your Aurora ID. Use a password you do not use on other sites."
+    : "Log in to sync your Aurora account and future purchases.";
+  $("#auth-status").textContent = settings.authApiUrl
+    ? "Your account service is configured. You can log in or create an account."
+    : "First deploy the Aurora account Worker, then add its HTTPS URL in Settings.";
+}
+
+async function submitAuth(event) {
+  event.preventDefault();
+  const email = $("#auth-email").value.trim();
+  const password = $("#auth-password").value;
+  const displayName = $("#auth-name").value.trim();
+  if (authMode === "register" && (displayName.length < 2 || displayName.length > 24)) {
+    return toast("Display name must be 2–24 characters.", true);
+  }
+  if (password.length < 10 || password.length > 128) return toast("Password must be 10–128 characters.", true);
+  if (!settings.authApiUrl) {
+    show("settings");
+    $("#s-auth-api").focus();
+    return toast("Set up the account API URL in Settings first.", true);
+  }
+  const button = $("#auth-submit");
+  button.disabled = true;
+  button.textContent = authMode === "register" ? "Creating…" : "Logging in…";
+  $("#auth-status").textContent = "Connecting securely to Aurora…";
+  try {
+    const details = { email, password, ...(authMode === "register" ? { displayName } : {}) };
+    account = authMode === "register" ? await api.registerAccount(details) : await api.loginAccount(details);
+    settings = await api.getSettings();
+    $("#auth-password").value = "";
+    renderAccount();
+    renderPlay();
+    toast(authMode === "register" ? "Aurora account created." : "Logged in to Aurora.");
+    $("#auth-status").textContent = "Account connected.";
+  } catch (err) {
+    $("#auth-status").textContent = err.message || "Could not connect to the account service.";
+    toast($("#auth-status").textContent, true);
+  } finally {
+    button.disabled = false;
+    button.textContent = authMode === "register" ? "Create account" : "Log in";
+  }
+}
+
+async function logoutAccount() {
+  try {
+    await api.logoutAccount();
+    account = null;
+    renderAccount();
+    toast("Logged out.");
+  } catch (err) { toast(err.message || "Could not log out.", true); }
+}
+
 function show(view) {
   document.querySelectorAll(".nav").forEach((n) => n.classList.toggle("on", n.dataset.view === view));
   document.querySelectorAll(".view").forEach((v) => v.classList.toggle("on", v.id === `view-${view}`));
@@ -76,7 +149,7 @@ function snow() {
 }
 
 function bindSettings() {
-  const map = { "#s-name": "displayName", "#s-backend": "backendUrl", "#s-site": "websiteUrl", "#s-args": "extraArgs" };
+  const map = { "#s-name": "displayName", "#s-backend": "backendUrl", "#s-site": "websiteUrl", "#s-auth-api": "authApiUrl", "#s-args": "extraArgs" };
   let t;
   for (const [sel, key] of Object.entries(map)) {
     const el = $(sel); el.value = settings[key] || "";
@@ -86,6 +159,7 @@ function bindSettings() {
         settings = await api.setSettings({ [key]: el.value.trim() });
         renderPlay();
         if (key === "backendUrl") pingBackend();
+        if (key === "authApiUrl") setAuthMode(authMode);
       }, 400);
     });
   }
@@ -99,6 +173,10 @@ async function init() {
   $("#close").onclick = () => api.close();
   document.querySelectorAll(".nav").forEach((n) => n.addEventListener("click", () => show(n.dataset.view)));
   $("#play").onclick = onPlay;
+  $("#auth-tab-login").onclick = () => setAuthMode("login");
+  $("#auth-tab-register").onclick = () => setAuthMode("register");
+  $("#auth-form").addEventListener("submit", submitAuth);
+  $("#account-logout").onclick = logoutAccount;
   $("#pick").onclick = pick;
   $("#open-folder").onclick = () => (build.buildPath ? api.openBuild() : toast("Pick a build folder first.", true));
   $("#open-site").onclick = () => (settings.websiteUrl ? api.openExternal(settings.websiteUrl) : (show("settings"), $("#s-site").focus(), toast("Paste your Vercel link in Settings.")));
@@ -111,6 +189,16 @@ async function init() {
 
   settings = await api.getSettings();
   bindSettings();
+  setAuthMode("login");
+  renderAccount();
+  if (settings.authApiUrl) {
+    try {
+      account = await api.getAccount();
+      renderAccount();
+    } catch (err) {
+      $("#auth-status").textContent = err.message || "Account service is not available.";
+    }
+  }
   build = await api.checkBuild();
   renderBuild();
   pingBackend();
