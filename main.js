@@ -1,5 +1,5 @@
 // Aurora Launcher · main process. Made by Whykrushy · Aur Krushy
-const { app, BrowserWindow, ipcMain, dialog, shell, net } = require("electron");
+const { app, BrowserWindow, ipcMain, dialog, shell, net, safeStorage } = require("electron");
 const path = require("path");
 const fs = require("fs");
 const { spawn } = require("child_process");
@@ -12,6 +12,7 @@ const DEFAULTS = {
   displayName: "",
   backendUrl: "http://127.0.0.1:3551",
   websiteUrl: "",
+  authApiUrl: "",
   closeOnLaunch: false,
   extraArgs: "",
 };
@@ -33,6 +34,36 @@ function checkBuild(buildPath) {
   if (!fs.existsSync(exe)) return { ok: false, reason: "Can't find FortniteClient-Win64-Shipping.exe in that folder. Pick the folder that has FortniteGame + Engine inside." };
   const looks28 = /28[._-]?\d{0,2}/.test(path.basename(buildPath));
   return { ok: true, exe, warning: looks28 ? "" : "Folder name doesn't say 28.xx. Make sure it's the Chapter 5 Season 1 build." };
+}
+
+const SESSION_FILE = () => path.join(app.getPath("userData"), "account-session.bin");
+
+function readSessionToken() {
+  try {
+    if (!safeStorage.isEncryptionAvailable()) return null;
+    return safeStorage.decryptString(fs.readFileSync(SESSION_FILE()));
+  } catch { return null; }
+}
+function saveSessionToken(token) {
+  if (!safeStorage.isEncryptionAvailable()) throw new Error("Secure Windows storage is unavailable. Update Windows and try again.");
+  fs.mkdirSync(path.dirname(SESSION_FILE()), { recursive: true });
+  if (token) fs.writeFileSync(SESSION_FILE(), safeStorage.encryptString(token));
+  else { try { fs.unlinkSync(SESSION_FILE()); } catch {} }
+}
+async function authRequest(route, method = "GET", body = null) {
+  const base = String(readSettings().authApiUrl || "").trim().replace(/\/$/, "");
+  if (!/^https:\/\//i.test(base)) throw new Error("Set your HTTPS Account API URL in Settings first.");
+  const token = readSessionToken();
+  const headers = { "content-type": "application/json" };
+  if (token) headers.authorization = `Bearer ${token}`;
+  const response = await net.fetch(base + route, {
+    method, headers, ...(body ? { body: JSON.stringify(body) } : {})
+  });
+  let data = {};
+  try { data = await response.json(); } catch {}
+  if (!response.ok) throw new Error(data.error || `Account service returned ${response.status}.`);
+  if (data.token) saveSessionToken(data.token);
+  return data;
 }
 
 let win;
@@ -63,6 +94,27 @@ ipcMain.handle("win:close", () => win.close());
 
 ipcMain.handle("settings:get", () => readSettings());
 ipcMain.handle("settings:set", (_e, patch) => writeSettings(patch));
+
+ipcMain.handle("auth:register", async (_e, details) => {
+  const data = await authRequest("/v1/register", "POST", details);
+  writeSettings({ displayName: data.user.displayName });
+  return data.user;
+});
+ipcMain.handle("auth:login", async (_e, details) => {
+  const data = await authRequest("/v1/login", "POST", details);
+  writeSettings({ displayName: data.user.displayName });
+  return data.user;
+});
+ipcMain.handle("auth:me", async () => {
+  if (!readSessionToken()) return null;
+  try { return (await authRequest("/v1/me")).user; }
+  catch (err) { if (/session has expired/i.test(err.message)) saveSessionToken(null); throw err; }
+});
+ipcMain.handle("auth:logout", async () => {
+  try { if (readSessionToken()) await authRequest("/v1/logout", "POST", {}); }
+  finally { saveSessionToken(null); }
+  return true;
+});
 
 ipcMain.handle("build:pick", async () => {
   const r = await dialog.showOpenDialog(win, { title: "Pick your 28.00 build folder", properties: ["openDirectory"] });
