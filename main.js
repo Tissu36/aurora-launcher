@@ -110,7 +110,7 @@ ipcMain.handle("auth:me", async () => {
   try { return (await authRequest("/v1/me")).user; }
   catch (err) { if (/session has expired/i.test(err.message)) saveSessionToken(null); throw err; }
 });
-ipcMain.handle("auth:logout", async () => {
+ipcMain.handle("auth:forgot", async (_e, email) => authRequest("/v1/forgot-password", "POST", { email }));\nipcMain.handle("auth:resend-verification", async (_e, email) => authRequest("/v1/resend-verification", "POST", { email }));\nipcMain.handle("auth:logout", async () => {
   try { if (readSessionToken()) await authRequest("/v1/logout", "POST", {}); }
   finally { saveSessionToken(null); }
   return true;
