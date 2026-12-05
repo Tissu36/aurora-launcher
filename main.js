@@ -12,7 +12,7 @@ const DEFAULTS = {
   displayName: "",
   backendUrl: "http://127.0.0.1:3551",
   websiteUrl: "",
-  authApiUrl: "",
+  authApiUrl: "https://ssoyhvajztypwgwdjqee.supabase.co/functions/v1/aurora-auth",
   closeOnLaunch: false,
   extraArgs: "",
 };
@@ -38,31 +38,53 @@ function checkBuild(buildPath) {
 
 const SESSION_FILE = () => path.join(app.getPath("userData"), "account-session.bin");
 
-function readSessionToken() {
+function readSession() {
   try {
     if (!safeStorage.isEncryptionAvailable()) return null;
-    return safeStorage.decryptString(fs.readFileSync(SESSION_FILE()));
+    const raw = safeStorage.decryptString(fs.readFileSync(SESSION_FILE()));
+    try { return JSON.parse(raw); } catch { return { access_token: raw }; }
   } catch { return null; }
 }
-function saveSessionToken(token) {
+function readSessionToken() {
+  const session = readSession();
+  return session?.access_token || null;
+}
+function saveSessionToken(token, refreshToken = null) {
   if (!safeStorage.isEncryptionAvailable()) throw new Error("Secure Windows storage is unavailable. Update Windows and try again.");
   fs.mkdirSync(path.dirname(SESSION_FILE()), { recursive: true });
-  if (token) fs.writeFileSync(SESSION_FILE(), safeStorage.encryptString(token));
-  else { try { fs.unlinkSync(SESSION_FILE()); } catch {} }
+  if (token) {
+    const stored = refreshToken ? JSON.stringify({ access_token: token, refresh_token: refreshToken }) : token;
+    fs.writeFileSync(SESSION_FILE(), safeStorage.encryptString(stored));
+  } else { try { fs.unlinkSync(SESSION_FILE()); } catch {} }
 }
-async function authRequest(route, method = "GET", body = null) {
+async function authRequest(route, method = "GET", body = null, allowRefresh = true) {
   const base = String(readSettings().authApiUrl || "").trim().replace(/\/$/, "");
-  if (!/^https:\/\//i.test(base)) throw new Error("Set your HTTPS Account API URL in Settings first.");
-  const token = readSessionToken();
+  if (!/^https:\/\//i.test(base)) throw new Error("The Aurora Supabase account service URL is missing.");
+  const session = readSession();
+  const token = session?.access_token || null;
   const headers = { "content-type": "application/json" };
   if (token) headers.authorization = `Bearer ${token}`;
-  const response = await net.fetch(base + route, {
+  let response = await net.fetch(base + route, {
     method, headers, ...(body ? { body: JSON.stringify(body) } : {})
   });
+
+  if (response.status === 401 && allowRefresh && session?.refresh_token && route !== "/v1/refresh") {
+    const refreshResponse = await net.fetch(base + "/v1/refresh", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ refreshToken: session.refresh_token })
+    });
+    const refreshed = await refreshResponse.json().catch(() => ({}));
+    if (refreshResponse.ok && refreshed.token) {
+      saveSessionToken(refreshed.token, refreshed.refreshToken);
+      return authRequest(route, method, body, false);
+    }
+  }
+
   let data = {};
   try { data = await response.json(); } catch {}
   if (!response.ok) throw new Error(data.error || `Account service returned ${response.status}.`);
-  if (data.token) saveSessionToken(data.token);
+  if (data.token) saveSessionToken(data.token, data.refreshToken);
   return data;
 }
 
