@@ -90,6 +90,10 @@
               <label class="field"><span>Password</span><input id="auth-password" type="password" minlength="10" maxlength="128" autocomplete="current-password" required placeholder="At least 10 characters" /></label>
               <button class="btn btn-ice auth-submit" id="auth-submit" type="submit">Log in</button>
             </form>
+            <div id="auth-verify-wrap" class="form" hidden>
+              <label class="field"><span>Email verification code</span><input id="auth-verify-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code from your email" /></label>
+              <button class="btn btn-ice auth-submit" id="auth-verify-submit" type="button">Verify email</button>
+            </div>
             <div class="row auth-actions"><button class="btn btn-ghost" id="auth-forgot" type="button">Forgot password?</button><button class="btn btn-ghost" id="auth-resend" type="button">Resend verification</button></div>
             <p class="account-note" id="auth-status" role="status">Account service setup is required before registration and login can work.</p>
           </div>
