@@ -174,7 +174,7 @@ ipcMain.handle("build:install-archive", async () => {
     const finish = (result) => { if (!settled) { settled = true; resolve(result); } };
     const consume = (chunk) => {
       output = (output + chunk.toString()).slice(-4000);
-      const matches = [...output.matchAll(/(\\d{1,3})%/g)];
+      const matches = [...output.matchAll(/(\d{1,3})%/g)];
       if (matches.length) { const percent = Math.min(99, Number(matches[matches.length - 1][1])); send("build:progress", { percent, status: "Extracting archive… " + percent + "%" }); }
     };
     child.stdout.on("data", consume); child.stderr.on("data", consume);
