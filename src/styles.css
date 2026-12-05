@@ -139,3 +139,6 @@ main { position: relative; overflow: hidden; }
 .install-progress-track { height: 9px; overflow: hidden; border-radius: 99px; background: var(--bg2); border: 1px solid var(--rule); }
 .install-progress-track span { display: block; width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--ice), var(--violet)); transition: width .25s var(--ease); }
 .install-progress small { display: block; margin-top: 8px; color: var(--muted); }
+
+/* Store checkout */
+#view-store .account-card{max-width:680px}#launcher-store-form{display:grid;gap:14px}#launcher-store-form select{width:100%;padding:12px;background:#101a32;color:#fff;border:1px solid rgba(255,255,255,.16);border-radius:10px}#launcher-store-form select option{background:#101a32;color:#fff}
