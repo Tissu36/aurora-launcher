@@ -277,3 +277,45 @@ async function init() {
   setInterval(pingBackend, 15000);
 }
 init();
+
+
+// Aurora Store view.
+(async function bindAuroraStore() {
+ const guest=document.querySelector("#launcher-store-guest");
+ const member=document.querySelector("#launcher-store-member");
+ const status=document.querySelector("#launcher-store-status");
+ const form=document.querySelector("#launcher-store-form");
+ if(!form)return;
+ const refresh=async()=>{
+  const signed=!!account;
+  guest.hidden=signed; member.hidden=!signed;
+  if(!signed)return;
+  document.querySelector("#launcher-store-email").textContent=account.email||"Signed in to Aurora";
+  try{
+   const data=await api.getStoreCatalog();const select=document.querySelector("#launcher-store-price");select.innerHTML="";
+   for(const p of data.products||[])for(const price of (data.prices||[]).filter(x=>x.product_id===p.id)){
+    const opt=document.createElement("option");opt.value=price.id;
+    opt.textContent=p.name+" · "+(price.duration_days>=36500?"Lifetime":price.duration_days+" days")+" · "+Number(price.amount).toFixed(2)+" "+price.currency;select.append(opt);
+   }
+   if(!select.options.length)status.textContent="No products are currently available.";
+  }catch(e){status.textContent=e.message;}
+ };
+ document.querySelector("#launcher-store-login").addEventListener("click",()=>show("account"));
+ document.querySelectorAll(".nav").forEach(n=>n.addEventListener("click",()=>{if(n.dataset.view==="store")refresh();}));
+ form.addEventListener("submit",async e=>{
+  e.preventDefault();const button=document.querySelector("#launcher-store-submit");button.disabled=true;button.textContent="Submitting…";
+  try{
+   const result=await api.submitStoreOrder({
+    price_id:document.querySelector("#launcher-store-price").value,
+    brand:document.querySelector("#launcher-store-brand").value,
+    reference:document.querySelector("#launcher-store-reference").value.trim(),
+    proof_url:document.querySelector("#launcher-store-proof").value.trim()
+   });
+   document.querySelector("#launcher-store-reference").value="";document.querySelector("#launcher-store-proof").value="";
+   status.textContent=result.message+" Order ID: "+result.order.id;
+  }catch(err){status.textContent=err.message;}
+  finally{button.disabled=false;button.textContent="Submit order for review";}
+ });
+ const originalRenderAccount=renderAccount;
+ renderAccount=function(){originalRenderAccount();refresh();};
+})();
