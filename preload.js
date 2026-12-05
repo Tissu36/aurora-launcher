@@ -1,10 +1,20 @@
 const { contextBridge, ipcRenderer } = require("electron");
+
 contextBridge.exposeInMainWorld("aurora", {
   minimize: () => ipcRenderer.invoke("win:minimize"),
   close: () => ipcRenderer.invoke("win:close"),
   getSettings: () => ipcRenderer.invoke("settings:get"),
   setSettings: (patch) => ipcRenderer.invoke("settings:set", patch),
+  registerAccount: (details) => ipcRenderer.invoke("auth:register", details),
+  loginAccount: (details) => ipcRenderer.invoke("auth:login", details),
+  verifyEmail: (details) => ipcRenderer.invoke("auth:verify-email", details),
+  getAccount: () => ipcRenderer.invoke("auth:me"),
+  logoutAccount: () => ipcRenderer.invoke("auth:logout"),
+  requestPasswordReset: (email) => ipcRenderer.invoke("auth:forgot", email),
+  resendVerification: (email) => ipcRenderer.invoke("auth:resend-verification", email),\n  getStoreCatalog: () => ipcRenderer.invoke("store:catalog"),\n  submitStoreOrder: (details) => ipcRenderer.invoke("store:submit", details),
   pickBuild: () => ipcRenderer.invoke("build:pick"),
+  installBuildArchive: () => ipcRenderer.invoke("build:install-archive"),
+  onBuildProgress: (fn) => ipcRenderer.on("build:progress", (_e, d) => fn(d)),
   checkBuild: () => ipcRenderer.invoke("build:check"),
   openBuild: () => ipcRenderer.invoke("build:open"),
   pingBackend: () => ipcRenderer.invoke("backend:ping"),
