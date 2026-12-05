@@ -6,6 +6,7 @@ let build = { ok: false };
 let gameState = "idle"; // idle | launching | running
 let account = null;
 let authMode = "login";
+let awaitingVerification = false;
 
 let toastT;
 function toast(msg, err) {
@@ -60,6 +61,7 @@ function renderAccount() {
 function setAuthMode(mode) {
   authMode = mode;
   const register = mode === "register";
+  if (!awaitingVerification) $("#auth-verify-wrap").hidden = true;
   $("#auth-tab-login").classList.toggle("active", !register);
   $("#auth-tab-register").classList.toggle("active", register);
   $("#auth-name-wrap").hidden = !register;
@@ -97,8 +99,10 @@ async function submitAuth(event) {
     $("#auth-password").value = "";
     if (authMode === "register" && result.verificationRequired) {
       account = null;
-      $("#auth-status").textContent = `We sent a verification link to ${result.email}. Open it, then return here to log in.`;
-      toast("Check your email to verify Aurora.");
+      awaitingVerification = true;
+      $("#auth-verify-wrap").hidden = false;
+      $("#auth-status").textContent = `We sent a verification email to ${result.email}. Enter the 6-digit code from that email here.`;
+      toast("Check your email for the Aurora code.");
     } else {
       account = result.user || result;
       settings = await api.getSettings();
@@ -112,6 +116,32 @@ async function submitAuth(event) {
   } finally {
     button.disabled = false;
     button.textContent = authMode === "register" ? "Create account" : "Log in";
+  }
+}
+
+async function verifyEmailCode() {
+  const email = $("#auth-email").value.trim();
+  const token = $("#auth-verify-code").value.trim();
+  if (!email) return toast("Enter your account email first.", true);
+  if (!/^\\d{6}$/.test(token)) return toast("Enter the 6-digit code from your email.", true);
+  const button = $("#auth-verify-submit");
+  button.disabled = true;
+  button.textContent = "Verifying…";
+  try {
+    const result = await api.verifyEmail({ email, token });
+    awaitingVerification = false;
+    $("#auth-verify-wrap").hidden = true;
+    account = result.user;
+    settings = await api.getSettings();
+    renderAccount(); renderPlay();
+    $("#auth-status").textContent = "Email verified. Your Aurora account is connected.";
+    toast("Aurora account verified.");
+  } catch (err) {
+    $("#auth-status").textContent = err.message || "Could not verify that code.";
+    toast($("#auth-status").textContent, true);
+  } finally {
+    button.disabled = false;
+    button.textContent = "Verify email";
   }
 }
 
@@ -196,6 +226,7 @@ async function init() {
   $("#auth-tab-login").onclick = () => setAuthMode("login");
   $("#auth-tab-register").onclick = () => setAuthMode("register");
   $("#auth-form").addEventListener("submit", submitAuth);
+  $("#auth-verify-submit").onclick = verifyEmailCode;
   $("#auth-forgot").onclick = requestPasswordReset;
   $("#auth-resend").onclick = resendVerification;
   $("#account-logout").onclick = logoutAccount;
