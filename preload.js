@@ -1,4 +1,5 @@
 const { contextBridge, ipcRenderer } = require("electron");
+
 contextBridge.exposeInMainWorld("aurora", {
   minimize: () => ipcRenderer.invoke("win:minimize"),
   close: () => ipcRenderer.invoke("win:close"),
@@ -7,7 +8,9 @@ contextBridge.exposeInMainWorld("aurora", {
   registerAccount: (details) => ipcRenderer.invoke("auth:register", details),
   loginAccount: (details) => ipcRenderer.invoke("auth:login", details),
   getAccount: () => ipcRenderer.invoke("auth:me"),
-  logoutAccount: () => ipcRenderer.invoke("auth:logout"),\n  requestPasswordReset: (email) => ipcRenderer.invoke("auth:forgot", email),\n  resendVerification: (email) => ipcRenderer.invoke("auth:resend-verification", email),
+  logoutAccount: () => ipcRenderer.invoke("auth:logout"),
+  requestPasswordReset: (email) => ipcRenderer.invoke("auth:forgot", email),
+  resendVerification: (email) => ipcRenderer.invoke("auth:resend-verification", email),
   pickBuild: () => ipcRenderer.invoke("build:pick"),
   checkBuild: () => ipcRenderer.invoke("build:check"),
   openBuild: () => ipcRenderer.invoke("build:open"),
