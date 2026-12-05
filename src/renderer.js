@@ -123,7 +123,7 @@ async function verifyEmailCode() {
   const email = $("#auth-email").value.trim();
   const token = $("#auth-verify-code").value.trim();
   if (!email) return toast("Enter your account email first.", true);
-  if (!/^\\d{6}$/.test(token)) return toast("Enter the 6-digit code from your email.", true);
+  if (!/^\d{6}$/.test(token)) return toast("Enter the 6-digit code from your email.", true);
   const button = $("#auth-verify-submit");
   button.disabled = true;
   button.textContent = "Verifying…";
