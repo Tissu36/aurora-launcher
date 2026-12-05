@@ -21,7 +21,7 @@
       <button class="nav on" data-view="play"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" /></svg><span>Play</span></button>
       <button class="nav" data-view="library"><svg viewBox="0 0 24 24"><path d="M4 5h6v14H4zM14 5h6v14h-6z" /></svg><span>Library</span></button>
       <button class="nav" data-view="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" /></svg><span>Settings</span></button>
-      <button class="nav" data-view="account"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 21c.7-4 3.4-6 8-6s7.3 2 8 6" /></svg><span>Account</span></button>
+      <button class="nav" data-view="store"><svg viewBox="0 0 24 24"><path d="M3 4h18l-2 6H5L3 4zm2 8h14v8H5zM9 15h6" /></svg><span>Store</span></button>\n      <button class="nav" data-view="account"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 21c.7-4 3.4-6 8-6s7.3 2 8 6" /></svg><span>Account</span></button>
       <div class="credit">Made by<br /><b>Whykrushy</b><br />Aur Krushy</div>
     </nav>
 
@@ -99,6 +99,27 @@
             <div class="row auth-actions"><button class="btn btn-ghost" id="auth-forgot" type="button">Forgot password?</button><button class="btn btn-ghost" id="auth-resend" type="button">Resend verification</button></div>
             <p class="account-note" id="auth-status" role="status">Account service setup is required before registration and login can work.</p>
           </div>
+        </div>
+      </section>
+
+      <!-- STORE -->
+      <section class="view pad account-view" id="view-store">
+        <p class="kicker mono">AURORA ACCOUNT · CHECKOUT</p>
+        <h2 class="display h2">Store</h2>
+        <div class="card account-card">
+          <div id="launcher-store-guest"><p class="muted">Log in to your Aurora account before placing an order.</p><button class="btn btn-ice" id="launcher-store-login">Open Account</button></div>
+          <div id="launcher-store-member" hidden>
+            <p class="muted" id="launcher-store-email"></p>
+            <form id="launcher-store-form" class="form">
+              <label class="field"><span>Product and duration</span><select id="launcher-store-price" required><option value="">Loading products…</option></select></label>
+              <label class="field"><span>Gift-card brand</span><select id="launcher-store-brand" required><option>Steam</option><option>Xbox</option><option>PlayStation</option><option>Amazon</option><option>Google Play</option></select></label>
+              <label class="field"><span>Receipt / payment reference</span><input id="launcher-store-reference" required minlength="3" maxlength="120" placeholder="Receipt number or transaction reference" /></label>
+              <label class="field"><span>Receipt link (optional)</span><input id="launcher-store-proof" type="url" placeholder="https://..." /></label>
+              <p class="account-note">Gift cards only. Apple gift cards and Bitcoin are not accepted. Do not enter gift-card redemption codes here.</p>
+              <button class="btn btn-ice" id="launcher-store-submit" type="submit">Submit order for review</button>
+            </form>
+          </div>
+          <p class="account-note" id="launcher-store-status" role="status"></p>
         </div>
       </section>
 
