@@ -3,6 +3,7 @@ const { app, BrowserWindow, ipcMain, dialog, shell, net, safeStorage } = require
 const path = require("path");
 const fs = require("fs");
 const { spawn } = require("child_process");
+const sevenZip = require("7zip-bin");
 
 const EXE_REL = path.join("FortniteGame", "Binaries", "Win64", "FortniteClient-Win64-Shipping.exe");
 const SETTINGS_FILE = () => path.join(app.getPath("userData"), "settings.json");
@@ -35,7 +36,7 @@ function writeSettings(next) {
 function checkBuild(buildPath) {
   if (!buildPath) return { ok: false, reason: "No build folder picked yet." };
   const exe = path.join(buildPath, EXE_REL);
-  if (!fs.existsSync(exe)) return { ok: false, reason: "Can't find FortniteClient-Win64-Shipping.exe in that folder. Pick the folder that has FortniteGame + Engine inside." };
+  if (!fs.existsSync(exe) || !fs.existsSync(path.join(buildPath, "Engine"))) return { ok: false, reason: "Can't find FortniteClient-Win64-Shipping.exe in that folder. Pick the folder that has FortniteGame + Engine inside." };
   const looks28 = /28[._-]?\d{0,2}/.test(path.basename(buildPath));
   return { ok: true, exe, warning: looks28 ? "" : "Folder name doesn't say 28.xx. Make sure it's the Chapter 5 Season 1 build." };
 }
@@ -143,6 +144,50 @@ ipcMain.handle("auth:logout", async () => {
   try { if (readSessionToken()) await authRequest("/v1/logout", "POST", {}); }
   finally { saveSessionToken(null); }
   return true;
+});
+
+function findBuildRoot(root, depth = 0) {
+  if (depth > 5) return null;
+  try {
+    const exe = path.join(root, EXE_REL);
+    if (fs.existsSync(exe) && fs.existsSync(path.join(root, "Engine"))) return root;
+    for (const item of fs.readdirSync(root, { withFileTypes: true })) {
+      if (!item.isDirectory() || item.name === "__MACOSX") continue;
+      const found = findBuildRoot(path.join(root, item.name), depth + 1);
+      if (found) return found;
+    }
+  } catch {}
+  return null;
+}
+
+ipcMain.handle("build:install-archive", async () => {
+  const picked = await dialog.showOpenDialog(win, { title: "Choose a Fortnite build archive", properties: ["openFile"], filters: [{ name: "Build archives", extensions: ["7z", "zip"] }] });
+  if (picked.canceled || !picked.filePaths[0]) return null;
+  const archive = picked.filePaths[0];
+  const baseName = path.basename(archive, path.extname(archive)).replace(/[^a-z0-9._-]/gi, "_").slice(0, 70) || "FortniteBuild";
+  const destination = path.join(app.getPath("userData"), "builds", baseName);
+  fs.mkdirSync(destination, { recursive: true });
+  send("build:progress", { percent: 0, status: "Preparing extraction…" });
+  return await new Promise((resolve) => {
+    const child = spawn(sevenZip.path7za, ["x", "-y", "-bsp1", archive, "-o" + destination], { windowsHide: true });
+    let output = ""; let settled = false;
+    const finish = (result) => { if (!settled) { settled = true; resolve(result); } };
+    const consume = (chunk) => {
+      output = (output + chunk.toString()).slice(-4000);
+      const matches = [...output.matchAll(/(\\d{1,3})%/g)];
+      if (matches.length) { const percent = Math.min(99, Number(matches[matches.length - 1][1])); send("build:progress", { percent, status: "Extracting archive… " + percent + "%" }); }
+    };
+    child.stdout.on("data", consume); child.stderr.on("data", consume);
+    child.on("error", (err) => finish({ ok: false, reason: "Could not start extractor: " + err.message }));
+    child.on("close", (code) => {
+      if (code !== 0) return finish({ ok: false, reason: "Extraction failed. Check that the archive is complete and try again." });
+      send("build:progress", { percent: 99, status: "Checking extracted files…" });
+      const buildPath = findBuildRoot(destination);
+      if (!buildPath) return finish({ ok: false, reason: "Extraction finished, but no complete Fortnite build was found. The archive must contain Engine and FortniteGame." });
+      writeSettings({ buildPath }); send("build:progress", { percent: 100, status: "Build ready!" });
+      finish({ ok: true, buildPath, ...checkBuild(buildPath) });
+    });
+  });
 });
 
 ipcMain.handle("build:pick", async () => {
