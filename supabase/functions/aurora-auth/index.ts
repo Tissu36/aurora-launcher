@@ -67,7 +67,7 @@ Deno.serve(async (req: Request) => {
       if (!data.session?.access_token) {
         return reply({ verificationRequired: true, email: data.user?.email || email });
       }
-      return reply({ token: data.session.access_token, user: accountUser(data.user) });
+      return reply({ token: data.session.access_token, refreshToken: data.session.refresh_token, user: accountUser(data.user) });
     }
 
     if (req.method === "POST" && path.endsWith("/v1/login")) {
@@ -76,7 +76,15 @@ Deno.serve(async (req: Request) => {
         email: String(body.email || "").trim().toLowerCase(),
         password: String(body.password || ""),
       });
-      return reply({ token: data.access_token, user: accountUser(data.user) });
+      return reply({ token: data.access_token, refreshToken: data.refresh_token, user: accountUser(data.user) });
+    }
+
+    if (req.method === "POST" && path.endsWith("/v1/refresh")) {
+      const body = await req.json();
+      const refreshToken = String(body.refreshToken || "");
+      if (!refreshToken) return reply({ error: "Session refresh token is missing." }, 400);
+      const data = await authFetch("/token?grant_type=refresh_token", "POST", { refresh_token: refreshToken });
+      return reply({ token: data.access_token, refreshToken: data.refresh_token, user: accountUser(data.user) });
     }
 
     if (req.method === "GET" && path.endsWith("/v1/me")) {
