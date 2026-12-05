@@ -21,7 +21,7 @@ function readSettings() {
   try {
     const saved = JSON.parse(fs.readFileSync(SETTINGS_FILE(), "utf8"));
     const merged = { ...DEFAULTS, ...saved };
-    if (!merged.authApiUrl) merged.authApiUrl = DEFAULTS.authApiUrl;
+    merged.authApiUrl = DEFAULTS.authApiUrl;
     return merged;
   } catch { return { ...DEFAULTS }; }
 }
