@@ -173,6 +173,23 @@ function show(view) {
   document.querySelectorAll(".view").forEach((v) => v.classList.toggle("on", v.id === `view-${view}`));
 }
 
+async function installArchive() {
+  const button = $("#install-archive");
+  button.disabled = true;
+  button.textContent = "Installing…";
+  $("#install-progress").hidden = false;
+  $("#install-progress-fill").style.width = "0%";
+  $("#install-progress-label").textContent = "Choose your .7z or .zip archive…";
+  try {
+    const result = await api.installBuildArchive();
+    if (!result) { $("#install-progress").hidden = true; return; }
+    build = result; renderBuild();
+    if (!result.ok) { $("#install-progress-label").textContent = result.reason; toast(result.reason, true); }
+    else { $("#install-progress-fill").style.width = "100%"; $("#install-progress-label").textContent = "Build extracted and verified."; toast("Fortnite build installed and ready."); }
+  } catch (err) { $("#install-progress-label").textContent = err.message; toast(err.message, true); }
+  finally { button.disabled = false; button.textContent = "Install from .7z / .zip"; }
+}
+
 async function pick() {
   const r = await api.pickBuild();
   if (!r) return;
@@ -231,6 +248,8 @@ async function init() {
   $("#auth-resend").onclick = resendVerification;
   $("#account-logout").onclick = logoutAccount;
   $("#pick").onclick = pick;
+  $("#install-archive").onclick = installArchive;
+  api.onBuildProgress((d) => { $("#install-progress").hidden = false; $("#install-progress-fill").style.width = Math.max(0, Math.min(100, d.percent || 0)) + "%"; $("#install-progress-label").textContent = d.status || "Working…"; });
   $("#open-folder").onclick = () => (build.buildPath ? api.openBuild() : toast("Pick a build folder first.", true));
   $("#open-site").onclick = () => (settings.websiteUrl ? api.openExternal(settings.websiteUrl) : (show("settings"), $("#s-site").focus(), toast("Paste your Vercel link in Settings.")));
 
