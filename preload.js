@@ -7,6 +7,7 @@ contextBridge.exposeInMainWorld("aurora", {
   setSettings: (patch) => ipcRenderer.invoke("settings:set", patch),
   registerAccount: (details) => ipcRenderer.invoke("auth:register", details),
   loginAccount: (details) => ipcRenderer.invoke("auth:login", details),
+  verifyEmail: (details) => ipcRenderer.invoke("auth:verify-email", details),
   getAccount: () => ipcRenderer.invoke("auth:me"),
   logoutAccount: () => ipcRenderer.invoke("auth:logout"),
   requestPasswordReset: (email) => ipcRenderer.invoke("auth:forgot", email),
