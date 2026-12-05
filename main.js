@@ -248,3 +248,12 @@ ipcMain.handle("game:launch", () => {
 });
 
 ipcMain.handle("game:stop", () => { if (game) { game.kill(); return true; } return false; });
+
+ipcMain.handle("store:catalog", async () => {
+  const url = "https://ssoyhvajztypwgwdjqee.supabase.co/functions/v1/aurora-store";
+  const response = await net.fetch(url);
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "Could not load the Aurora catalog.");
+  return data;
+});
+ipcMain.handle("store:submit", async (_e, details) => storeRequest("POST", details));
