@@ -15,8 +15,21 @@
   "build": {
     "appId": "com.whykrushy.aurora",
     "productName": "Aurora Launcher",
-    "files": ["main.js", "preload.js", "src/**/*"],
-    "win": { "target": "nsis" },
-    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "shortcutName": "Aurora" }
+    "files": [
+      "main.js",
+      "preload.js",
+      "src/**/*"
+    ],
+    "win": {
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "shortcutName": "Aurora"
+    }
+  },
+  "dependencies": {
+    "7zip-bin": "^5.2.0"
   }
 }
