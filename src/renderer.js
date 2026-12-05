@@ -70,7 +70,7 @@ function setAuthMode(mode) {
     : "Log in to sync your Aurora account and future purchases.";
   $("#auth-status").textContent = settings.authApiUrl
     ? "Your account service is configured. You can log in or create an account."
-    : "First deploy the Aurora account Worker, then add its HTTPS URL in Settings.";
+    : "Aurora’s Supabase account service is being prepared. Please try again shortly.";
 }
 
 async function submitAuth(event) {
