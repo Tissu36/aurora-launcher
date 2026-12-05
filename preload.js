@@ -13,6 +13,8 @@ contextBridge.exposeInMainWorld("aurora", {
   requestPasswordReset: (email) => ipcRenderer.invoke("auth:forgot", email),
   resendVerification: (email) => ipcRenderer.invoke("auth:resend-verification", email),
   pickBuild: () => ipcRenderer.invoke("build:pick"),
+  installBuildArchive: () => ipcRenderer.invoke("build:install-archive"),
+  onBuildProgress: (fn) => ipcRenderer.on("build:progress", (_e, d) => fn(d)),
   checkBuild: () => ipcRenderer.invoke("build:check"),
   openBuild: () => ipcRenderer.invoke("build:open"),
   pingBackend: () => ipcRenderer.invoke("backend:ping"),
