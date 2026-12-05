@@ -126,6 +126,7 @@ ipcMain.handle("auth:register", async (_e, details) => {
   if (data.user?.displayName) writeSettings({ displayName: data.user.displayName });
   return data;
 });
+ipcMain.handle("auth:verify-email", async (_e, details) => authRequest("/v1/verify-email", "POST", details));
 ipcMain.handle("auth:login", async (_e, details) => {
   const data = await authRequest("/v1/login", "POST", details);
   writeSettings({ displayName: data.user.displayName });
