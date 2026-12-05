@@ -70,6 +70,18 @@ Deno.serve(async (req: Request) => {
       return reply({ token: data.session.access_token, refreshToken: data.session.refresh_token, user: accountUser(data.user) });
     }
 
+    if (req.method === "POST" && path.endsWith("/v1/verify-email")) {
+      const body = await req.json();
+      const email = String(body.email || "").trim().toLowerCase();
+      const token = String(body.token || "").trim().replace(/\\s+/g, "");
+      if (!email || !/^\\d{6}$/.test(token)) {
+        return reply({ error: "Enter the email address and the 6-digit code from your Aurora email." }, 400);
+      }
+      const data = await authFetch("/verify", "POST", { type: "signup", email, token });
+      if (!data.session?.access_token) return reply({ error: "Email verified. Please log in to continue." });
+      return reply({ token: data.session.access_token, refreshToken: data.session.refresh_token, user: accountUser(data.user) });
+    }
+
     if (req.method === "POST" && path.endsWith("/v1/login")) {
       const body = await req.json();
       const data = await authFetch("/token?grant_type=password", "POST", {
