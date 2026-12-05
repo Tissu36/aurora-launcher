@@ -73,8 +73,8 @@ Deno.serve(async (req: Request) => {
     if (req.method === "POST" && path.endsWith("/v1/verify-email")) {
       const body = await req.json();
       const email = String(body.email || "").trim().toLowerCase();
-      const token = String(body.token || "").trim().replace(/\\s+/g, "");
-      if (!email || !/^\\d{6}$/.test(token)) {
+      const token = String(body.token || "").trim().replace(/\s+/g, "");
+      if (!email || !/^\d{6}$/.test(token)) {
         return reply({ error: "Enter the email address and the 6-digit code from your Aurora email." }, 400);
       }
       const data = await authFetch("/verify", "POST", { type: "signup", email, token });
